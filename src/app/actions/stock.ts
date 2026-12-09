@@ -8,6 +8,8 @@ import type { FormState } from "./auth";
 
 type Tx = import("postgres").TransactionSql<{ numeric: number; date: string }>;
 
+const SAVE_FAILED = "Не удалось сохранить — пропала связь с сервером. Введённые цифры на месте, нажмите «Сохранить» ещё раз.";
+
 /**
  * Записывает фактический остаток позиции. Первый пересчёт позиции помечается
  * как точка отсчёта (baseline): он задаёт начальный остаток и в расход не идёт.
@@ -51,12 +53,17 @@ export async function saveCount(_prev: FormState, formData: FormData): Promise<F
   if (values.size === 0) return { error: "Заполните остаток хотя бы для одной позиции" };
 
   const results: { name: string; unit: string; used: number | null }[] = [];
-  await sql.begin(async (tx) => {
-    for (const [productId, qty] of values) {
-      const r = await recordCount(tx, productId, qty, user.id, "count");
-      if (r) results.push(r);
-    }
-  });
+  try {
+    await sql.begin(async (tx) => {
+      for (const [productId, qty] of values) {
+        const r = await recordCount(tx, productId, qty, user.id, "count");
+        if (r) results.push(r);
+      }
+    });
+  } catch (err) {
+    console.error("saveCount", err);
+    return { error: SAVE_FAILED };
+  }
 
   revalidatePath("/", "layout");
 
@@ -88,10 +95,15 @@ export async function quickUpdate(_prev: FormState, formData: FormData): Promise
   if (stock === null || Number.isNaN(stock) || stock < 0) return { error: "Укажите остаток числом" };
   if (min !== null && (Number.isNaN(min) || min < 0)) return { error: "Минимум должен быть числом" };
 
-  await sql.begin(async (tx) => {
-    await recordCount(tx, productId, stock, user.id, "adjust");
-    if (min !== null) await tx`update products set min_stock = ${min} where id = ${productId}`;
-  });
+  try {
+    await sql.begin(async (tx) => {
+      await recordCount(tx, productId, stock, user.id, "adjust");
+      if (min !== null) await tx`update products set min_stock = ${min} where id = ${productId}`;
+    });
+  } catch (err) {
+    console.error("quickUpdate", err);
+    return { error: SAVE_FAILED };
+  }
 
   revalidatePath("/", "layout");
   return { ok: true, message: `Сохранено: ${fmtQty(stock)}` };
