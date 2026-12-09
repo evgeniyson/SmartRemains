@@ -8,10 +8,29 @@ export function fmtQty(n: number): string {
 
 export type StockStatus = "out" | "low" | "ok";
 
-export function stockStatus(stock: number, min: number): StockStatus {
+/** Если по расходу остатка хватит меньше чем на столько дней — позиция «Мало». */
+export const LOW_DAYS = 2;
+
+export function stockStatus(stock: number, min: number, daysLeft: number | null = null): StockStatus {
   if (stock <= 0) return "out";
   if (min > 0 && stock < min) return "low";
+  if (daysLeft !== null && daysLeft < LOW_DAYS) return "low";
   return "ok";
+}
+
+const rateFmt = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 1 });
+
+/** Расход в день: «~2,5». */
+export function fmtRate(rate: number): string {
+  if (rate > 0 && rate < 0.1) return "<0,1";
+  return "~" + rateFmt.format(rate >= 10 ? Math.round(rate) : rate);
+}
+
+/** На сколько дней хватит: «~3 дн.», «<1 дн.», «60+ дн.» */
+export function fmtDaysLeft(days: number): string {
+  if (days < 1) return "<1 дн.";
+  if (days >= 60) return "60+ дн.";
+  return `~${Math.floor(days)} дн.`;
 }
 
 export const STATUS_LABEL: Record<StockStatus, string> = {

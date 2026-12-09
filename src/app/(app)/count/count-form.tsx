@@ -1,12 +1,12 @@
 "use client";
 
 import { useActionState, useEffect, useMemo, useState } from "react";
-import { CopyCheck, Eraser } from "lucide-react";
-import type { Product, Supplier } from "@/lib/queries";
-import { fmtQty, plural } from "@/lib/format";
+import { CircleCheck, Clock, CopyCheck, Eraser } from "lucide-react";
+import type { Product, Supplier, SupplierCount } from "@/lib/queries";
+import { fmtQty, parseQty, plural } from "@/lib/format";
 import { saveCount } from "@/app/actions/stock";
 import { SupplierChips } from "@/components/supplier-chips";
-import { SubmitButton } from "@/components/client";
+import { LocalTime, SubmitButton } from "@/components/client";
 import { Notice, ProductThumb } from "@/components/ui";
 
 function toInput(n: number) {
@@ -16,10 +16,12 @@ function toInput(n: number) {
 export function CountForm({
   suppliers,
   products,
+  counts,
   initialSupplier,
 }: {
   suppliers: Supplier[];
   products: Product[];
+  counts: SupplierCount[];
   initialSupplier: number | null;
 }) {
   const [state, action] = useActionState(saveCount, null);
@@ -33,6 +35,11 @@ export function CountForm({
 
   const list = useMemo(() => products.filter((p) => p.supplier_id === supplier), [products, supplier]);
   const filled = list.filter((p) => (vals[p.id] ?? "").trim() !== "").length;
+  const due = useMemo(
+    () => new Set(counts.filter((c) => c.days_ago === null || c.days_ago > 0).map((c) => c.supplier_id)),
+    [counts],
+  );
+  const last = counts.find((c) => c.supplier_id === supplier);
 
   return (
     <form action={action} className="pb-24 lg:pb-0">
@@ -45,7 +52,34 @@ export function CountForm({
             setVals({});
           }}
           allowAll={false}
+          dots={due}
         />
+        <p className="flex items-start gap-1.5 text-[13px] text-muted">
+          {last?.last_at ? (
+            last.days_ago === 0 ? (
+              <>
+                <CircleCheck size={14} className="mt-[3px] shrink-0 text-good" />
+                <span>
+                  Уже пересчитано: <LocalTime iso={last.last_at} relative />
+                  {last.user_name ? `, ${last.user_name}` : ""}
+                </span>
+              </>
+            ) : (
+              <>
+                <Clock size={14} className="mt-[3px] shrink-0 text-warn" />
+                <span>
+                  Последний пересчёт: <LocalTime iso={last.last_at} relative />
+                  {last.user_name ? `, ${last.user_name}` : ""}
+                </span>
+              </>
+            )
+          ) : (
+            <>
+              <Clock size={14} className="mt-[3px] shrink-0 text-faint" />
+              <span>Этого поставщика ещё не пересчитывали — первый пересчёт станет точкой отсчёта.</span>
+            </>
+          )}
+        </p>
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
@@ -75,6 +109,8 @@ export function CountForm({
         <ul className="divide-y divide-line">
           {list.map((p) => {
             const v = vals[p.id] ?? "";
+            const n = parseQty(v);
+            const diff = n === null || Number.isNaN(n) ? null : Math.round((p.stock - n) * 1000) / 1000;
             return (
               <li
                 key={p.id}
@@ -84,7 +120,17 @@ export function CountForm({
               >
                 <div className="flex min-w-0 items-center gap-3">
                   <ProductThumb src={p.image} alt={p.name} size={40} />
-                  <p className="truncate text-[14px]">{p.name}</p>
+                  <div className="min-w-0">
+                    <p className="truncate text-[14px]">{p.name}</p>
+                    {diff !== null && diff !== 0 ? (
+                      <p
+                        className={`truncate text-[12px] tabular-nums ${diff > 0 ? "text-muted" : "text-[#8cb4ff]"}`}
+                        title={diff > 0 ? undefined : "Больше, чем ожидалось — возможно, не внесена поставка"}
+                      >
+                        {diff > 0 ? `ушло ${fmtQty(diff)}` : `+${fmtQty(-diff)}`} {p.unit}
+                      </p>
+                    ) : null}
+                  </div>
                 </div>
                 <span className="w-[72px] text-right text-[14px] text-muted tabular-nums">
                   {fmtQty(p.stock)} <span className="text-[12px] text-faint">{p.unit}</span>

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { requireUser } from "@/lib/auth";
-import { getProducts, getSuppliers } from "@/lib/queries";
+import { getProductsEx, getSuppliers } from "@/lib/queries";
 import { StockBoard } from "./stock-board";
 
 export const metadata: Metadata = { title: "Остатки" };
@@ -12,7 +12,7 @@ export default async function StockPage({
 }) {
   await requireUser();
   const sp = await searchParams;
-  const [products, suppliers] = await Promise.all([getProducts(), getSuppliers()]);
+  const [products, suppliers] = await Promise.all([getProductsEx(), getSuppliers()]);
   const supplier = typeof sp.supplier === "string" ? sp.supplier : null;
   const filter = sp.filter === "attention" ? "attention" : "all";
 

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { requireUser } from "@/lib/auth";
-import { getProducts, getSuppliers } from "@/lib/queries";
+import { getProducts, getSupplierCounts, getSuppliers } from "@/lib/queries";
 import { PageHeader } from "@/components/ui";
 import { CountForm } from "./count-form";
 
@@ -13,16 +13,21 @@ export default async function CountPage({
 }) {
   await requireUser();
   const sp = await searchParams;
-  const [suppliers, products] = await Promise.all([getSuppliers(), getProducts()]);
-  const initialSupplier = suppliers.find((s) => s.slug === sp.supplier)?.id ?? suppliers[0]?.id ?? null;
+  const [suppliers, products, counts] = await Promise.all([getSuppliers(), getProducts(), getSupplierCounts()]);
+  const due = counts.filter((c) => c.days_ago === null || c.days_ago > 0).map((c) => c.supplier_id);
+  const initialSupplier =
+    suppliers.find((s) => s.slug === sp.supplier)?.id ??
+    suppliers.find((s) => due.includes(s.id))?.id ??
+    suppliers[0]?.id ??
+    null;
 
   return (
     <div className="max-w-3xl">
       <PageHeader
         title="Пересчёт"
-        subtitle="Внесите фактические остатки. Пустые поля не меняются, поэтому можно пересчитать только часть позиций."
+        subtitle="Раз в день внесите, сколько осталось на складе. Разница с прошлым пересчётом — это расход на кухню. Пустые поля не меняются."
       />
-      <CountForm suppliers={suppliers} products={products} initialSupplier={initialSupplier} />
+      <CountForm suppliers={suppliers} products={products} counts={counts} initialSupplier={initialSupplier} />
     </div>
   );
 }

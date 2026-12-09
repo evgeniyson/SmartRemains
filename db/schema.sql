@@ -64,3 +64,14 @@ create table if not exists movements (
 );
 create index if not exists movements_created_idx on movements (created_at desc, id desc);
 create index if not exists movements_product_idx on movements (product_id, created_at desc);
+
+-- Первый пересчёт позиции — точка отсчёта, в расход он не идёт.
+alter table movements add column if not exists baseline boolean not null default false;
+create index if not exists movements_kind_idx on movements (kind, created_at desc);
+-- Пересчёты, сделанные до появления baseline: самый ранний по позиции — точка отсчёта.
+update movements m set baseline = true
+where m.kind in ('count', 'adjust') and not m.baseline
+  and not exists (
+    select 1 from movements x
+    where x.product_id = m.product_id and x.kind in ('count', 'adjust')
+      and (x.created_at, x.id) < (m.created_at, m.id));

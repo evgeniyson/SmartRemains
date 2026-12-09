@@ -2,6 +2,7 @@ import Link from "next/link";
 import {
   ArrowRight,
   ArrowUpRight,
+  BellRing,
   CircleAlert,
   CircleCheck,
   CircleX,
@@ -11,22 +12,32 @@ import {
   Sparkles,
 } from "lucide-react";
 import { requireUser } from "@/lib/auth";
-import { getDashboard, getProducts, getSuppliers } from "@/lib/queries";
-import { fmtDay, fmtDayLong, fmtQty, plural, stockStatus } from "@/lib/format";
+import { getDashboard, getProductsEx, getSupplierCounts, getSuppliers } from "@/lib/queries";
+import { fmtDay, fmtDayLong, fmtDaysLeft, fmtQty, plural, stockStatus } from "@/lib/format";
 import { DeliveriesChart } from "@/components/deliveries-chart";
 import { LocalTime } from "@/components/client";
 import { ProductThumb, StatusBadge } from "@/components/ui";
 
 export default async function DashboardPage() {
   const user = await requireUser();
-  const [products, suppliers, dash] = await Promise.all([getProducts(), getSuppliers(), getDashboard()]);
+  const [products, suppliers, dash, counts] = await Promise.all([
+    getProductsEx(),
+    getSuppliers(),
+    getDashboard(),
+    getSupplierCounts(),
+  ]);
 
-  const withStatus = products.map((p) => ({ ...p, status: stockStatus(p.stock, p.min_stock) }));
+  const withStatus = products.map((p) => ({ ...p, status: stockStatus(p.stock, p.min_stock, p.days_left) }));
   const out = withStatus.filter((p) => p.status === "out");
   const low = withStatus.filter((p) => p.status === "low");
   const inStock = withStatus.length - out.length;
   const supplierName = new Map(suppliers.map((s) => [s.id, s.name]));
-  const attention = [...low, ...out].slice(0, 7);
+  // Сначала «нет», потом то, что закончится раньше всего.
+  const attention = [...out, ...low.sort((a, b) => (a.days_left ?? 1e9) - (b.days_left ?? 1e9))].slice(0, 7);
+  const dueSuppliers = suppliers.filter((s) => {
+    const c = counts.find((x) => x.supplier_id === s.id);
+    return !c || c.days_ago === null || c.days_ago > 0;
+  });
   const firstRun = !dash.lastCount && dash.recent.length === 0;
   const weekDelta = dash.week.cur - dash.week.prev;
 
@@ -86,6 +97,33 @@ export default async function DashboardPage() {
         </div>
       ) : null}
 
+      {!firstRun && dueSuppliers.length ? (
+        <div className="card mb-4 flex flex-col gap-3 border-warn/25 bg-gradient-to-br from-warn/8 to-transparent p-4 sm:flex-row sm:items-center sm:p-5">
+          <div className="flex min-w-0 flex-1 items-start gap-3 sm:items-center">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-warn/15 text-warn sm:h-11 sm:w-11 sm:rounded-2xl">
+              <BellRing size={18} />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-[15px] font-medium sm:text-[16px]">
+                Сегодня не пересчитаны:{" "}
+                {dueSuppliers.length === suppliers.length
+                  ? "все поставщики"
+                  : dueSuppliers.map((s) => s.name).join(", ")}
+              </p>
+              <p className="mt-0.5 text-[13px] text-muted sm:text-[14px]">
+                Пересчёт раз в день — и приложение само посчитает расход и на сколько дней хватит остатка.
+              </p>
+            </div>
+          </div>
+          <Link
+            href={`/count?supplier=${dueSuppliers[0].slug}`}
+            className="btn-primary shrink-0"
+          >
+            <ScanLine size={16} /> Пересчитать
+          </Link>
+        </div>
+      ) : null}
+
       {/* KPI */}
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <Kpi label="В наличии" value={`${inStock}`} suffix={`из ${products.length}`}>
@@ -101,7 +139,7 @@ export default async function DashboardPage() {
           label="Мало"
           value={String(low.length)}
           icon={<CircleAlert size={16} className="text-warn" />}
-          hint="ниже заданного минимума"
+          hint="ниже минимума или кончится за 2 дня"
         />
         <Kpi
           label="Поставок за 7 дней"
@@ -163,7 +201,9 @@ export default async function DashboardPage() {
                     <p className="text-[14px] tabular-nums">
                       {fmtQty(p.stock)} <span className="text-muted">{p.unit}</span>
                     </p>
-                    {p.min_stock > 0 ? (
+                    {p.days_left !== null && p.stock > 0 ? (
+                      <p className="text-[12px] text-warn tabular-nums">хватит {fmtDaysLeft(p.days_left)}</p>
+                    ) : p.min_stock > 0 ? (
                       <p className="text-[12px] text-faint tabular-nums">мин. {fmtQty(p.min_stock)}</p>
                     ) : null}
                   </div>

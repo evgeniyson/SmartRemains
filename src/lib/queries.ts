@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { sql } from "./db";
 
 export type Supplier = { id: number; slug: string; name: string };
@@ -200,4 +201,130 @@ export async function getDashboard() {
     order by d.delivered_on desc, d.id desc limit 5`;
 
   return { today, days, week, lastCount: lastCount ?? null, recent };
+}
+
+// ---------- Расход ----------
+
+/** Сколько дней истории берём для среднего расхода. */
+const LOOKBACK_DAYS = 28;
+/** Минимальный промежуток между пересчётами, чтобы считать расход в день. */
+const MIN_SPAN_DAYS = 0.75;
+
+export type ProductEx = Product & {
+  /** Средний расход в день (null — пока мало данных). */
+  rate: number | null;
+  /** На сколько дней хватит остатка при текущем расходе. */
+  days_left: number | null;
+  /** Ушло за последние 7 дней (по пересчётам). */
+  used_7d: number;
+  /** За сколько дней посчитан средний расход. */
+  span_days: number;
+};
+
+/**
+ * Расход считается по пересчётам: при каждом пересчёте
+ * delta = факт − (прошлый остаток + поставки), то есть минус расход.
+ * Первый пересчёт позиции (baseline) и самый ранний в окне — точки отсчёта.
+ */
+export const getProductsEx = cache(async (): Promise<ProductEx[]> => {
+  const [products, stats] = await Promise.all([
+    getProducts(),
+    sql<{ product_id: number; span_days: number; used: number; used_7d: number }[]>`
+      with ev as (
+        select product_id, created_at, delta, baseline,
+               row_number() over (partition by product_id order by created_at, id) as rn
+        from movements
+        where kind in ('count', 'adjust')
+          and created_at > now() - make_interval(days => ${LOOKBACK_DAYS}::int)
+      )
+      select product_id,
+             extract(epoch from max(created_at) - min(created_at)) / 86400.0 as span_days,
+             coalesce(sum(-delta) filter (where rn > 1 and not baseline), 0) as used,
+             coalesce(sum(-delta) filter (where rn > 1 and not baseline
+                                          and created_at > now() - interval '7 days'), 0) as used_7d
+      from ev
+      group by product_id`,
+  ]);
+  const byId = new Map(stats.map((s) => [s.product_id, s]));
+  return products.map((p) => {
+    const s = byId.get(p.id);
+    const span = s ? Number(s.span_days) : 0;
+    const rate = s && span >= MIN_SPAN_DAYS ? Math.max(0, Number(s.used)) / span : null;
+    return {
+      ...p,
+      rate,
+      days_left: rate && rate > 0 ? Math.max(0, p.stock) / rate : null,
+      used_7d: s ? Math.max(0, Number(s.used_7d)) : 0,
+      span_days: span,
+    };
+  });
+});
+
+export type SupplierCount = {
+  supplier_id: number;
+  last_at: string | null;
+  user_name: string | null;
+  /** Сколько дней назад был последний пересчёт (по часовому поясу точки). */
+  days_ago: number | null;
+};
+
+/** Последний пересчёт по каждому поставщику. */
+export const getSupplierCounts = cache(async (): Promise<SupplierCount[]> => {
+  const today = todayIso();
+  return sql<SupplierCount[]>`
+    select s.id as supplier_id,
+           to_json(lc.created_at) #>> '{}' as last_at,
+           lc.user_name,
+           (${today}::date - (lc.created_at at time zone ${TZ})::date)::int as days_ago
+    from suppliers s
+    left join lateral (
+      select m.created_at, u.name as user_name
+      from movements m
+      join products p on p.id = m.product_id
+      left join users u on u.id = m.user_id
+      where p.supplier_id = s.id and m.kind = 'count'
+      order by m.created_at desc
+      limit 1
+    ) lc on true
+    order by s.sort, s.id`;
+});
+
+/** Обычный промежуток между поставками от поставщика, в днях (медиана за 60 дней). */
+export async function getDeliveryIntervals(): Promise<Map<number, number>> {
+  const today = todayIso();
+  const rows = await sql<{ supplier_id: number; days: number }[]>`
+    select supplier_id, percentile_cont(0.5) within group (order by gap) as days
+    from (
+      select supplier_id, delivered_on - lag(delivered_on) over (partition by supplier_id order by delivered_on) as gap
+      from (select distinct supplier_id, delivered_on from deliveries
+            where delivered_on > ${today}::date - 60) x
+    ) y
+    where gap is not null
+    group by supplier_id`;
+  return new Map(rows.map((r) => [r.supplier_id, Number(r.days)]));
+}
+
+export type ConsumptionDay = { product_id: number; day: string; used: number };
+
+/**
+ * Расход по дням за период (по дню пересчёта, в часовом поясе точки).
+ * Точки отсчёта (baseline) не учитываются.
+ */
+export async function getConsumptionDays(days: number): Promise<{ from: string; rows: ConsumptionDay[]; counts: number }> {
+  const today = todayIso();
+  const rows = await sql<ConsumptionDay[]>`
+    select product_id,
+           to_char((created_at at time zone ${TZ})::date, 'YYYY-MM-DD') as day,
+           sum(-delta) as used
+    from movements
+    where kind in ('count', 'adjust') and not baseline
+      and (created_at at time zone ${TZ})::date > ${today}::date - ${days}::int
+    group by 1, 2`;
+  const [{ from, counts }] = await sql<{ from: string; counts: number }[]>`
+    select to_char(${today}::date - ${days - 1}::int, 'YYYY-MM-DD') as from,
+           (select count(distinct ((m.created_at at time zone ${TZ})::date, p.supplier_id))::int
+            from movements m join products p on p.id = m.product_id
+            where m.kind = 'count'
+              and (m.created_at at time zone ${TZ})::date > ${today}::date - ${days}::int) as counts`;
+  return { from, rows: rows.map((r) => ({ ...r, used: Number(r.used) })), counts };
 }

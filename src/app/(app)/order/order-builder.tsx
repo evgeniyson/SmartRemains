@@ -1,15 +1,32 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Check, Copy, Eraser, Wand2, Warehouse } from "lucide-react";
-import type { Product, Supplier } from "@/lib/queries";
-import { fmtQty, stockStatus } from "@/lib/format";
+import { Check, Copy, Eraser, Minus, Plus, Wand2, Warehouse } from "lucide-react";
+import type { ProductEx, Supplier } from "@/lib/queries";
+import { fmtDaysLeft, fmtQty, fmtRate, plural, stockStatus } from "@/lib/format";
 import { SupplierChips } from "@/components/supplier-chips";
 import { ProductThumb, StatusBadge } from "@/components/ui";
 
 function toInput(n: number) {
   return String(Math.round(n * 1000) / 1000).replace(".", ",");
 }
+const DEFAULT_DAYS = 3;
+
+/**
+ * На сколько дней заказывать по умолчанию: обычный промежуток между поставками
+ * плюс день, пока заявка едет.
+ */
+function defaultDays(interval: number | undefined) {
+  return interval ? Math.min(14, Math.max(1, Math.round(interval))) + 1 : DEFAULT_DAYS;
+}
+
+/** Сколько заказать: расход на N дней, но не меньше минимума, минус то, что уже есть. */
+function suggest(p: ProductEx, days: number): number {
+  const target = Math.max(p.rate ? p.rate * days : 0, p.min_stock);
+  const need = target - Math.max(0, p.stock);
+  return need > 0 ? Math.ceil(need - 1e-9) : 0;
+}
+
 function toNum(s: string | undefined) {
   if (!s) return 0;
   const n = Number(s.replace(",", ".").trim());
@@ -19,13 +36,16 @@ function toNum(s: string | undefined) {
 export function OrderBuilder({
   suppliers,
   products,
+  intervals,
   initialSupplier,
 }: {
   suppliers: Supplier[];
-  products: Product[];
+  products: ProductEx[];
+  intervals: Record<number, number>;
   initialSupplier: number | null;
 }) {
   const [supplier, setSupplier] = useState<number | null>(initialSupplier);
+  const [days, setDays] = useState(() => defaultDays(initialSupplier ? intervals[initialSupplier] : undefined));
   const [vals, setVals] = useState<Record<number, string>>({});
   const [withEmpty, setWithEmpty] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -44,14 +64,15 @@ export function OrderBuilder({
   }, [list, vals, withEmpty, supplierName]);
 
   const filled = list.filter((p) => toNum(vals[p.id]) > 0).length;
-  const lowCount = list.filter((p) => p.min_stock > 0 && p.stock < p.min_stock).length;
+  const suggestions = useMemo(() => new Map(list.map((p) => [p.id, suggest(p, days)])), [list, days]);
+  const suggestCount = [...suggestions.values()].filter((n) => n > 0).length;
+  const withRate = list.filter((p) => p.rate !== null).length;
+  const interval = supplier ? intervals[supplier] : undefined;
 
-  const fillByMin = () =>
+  const fillSuggested = () =>
     setVals(
       Object.fromEntries(
-        list
-          .filter((p) => p.min_stock > 0 && p.stock < p.min_stock)
-          .map((p) => [p.id, toInput(Math.ceil(p.min_stock - p.stock))]),
+        list.filter((p) => (suggestions.get(p.id) ?? 0) > 0).map((p) => [p.id, toInput(suggestions.get(p.id)!)]),
       ),
     );
 
@@ -80,13 +101,53 @@ export function OrderBuilder({
             onChange={(id) => {
               setSupplier(id);
               setVals({});
+              setDays(defaultDays(id ? intervals[id] : undefined));
             }}
             allowAll={false}
           />
-          <div className="flex flex-wrap gap-2">
-            <button type="button" className="btn-ghost h-9 text-[13px]" onClick={fillByMin} disabled={!lowCount}>
-              <Wand2 size={15} /> До минимума{lowCount ? ` (${lowCount})` : ""}
+          <div className="card flex flex-col gap-3 p-3.5 sm:flex-row sm:items-center md:px-4">
+            <div className="flex items-center gap-3">
+              <span className="text-[13px] text-muted">Запас на</span>
+              <div className="flex items-center rounded-xl border border-line bg-panel-2">
+                <button
+                  type="button"
+                  aria-label="Меньше дней"
+                  onClick={() => setDays((d) => Math.max(1, d - 1))}
+                  className="flex h-9 w-9 items-center justify-center text-muted hover:text-ink"
+                >
+                  <Minus size={15} />
+                </button>
+                <span className="min-w-[64px] text-center text-[14px] font-medium tabular-nums">
+                  {days} {plural(days, "день", "дня", "дней")}
+                </span>
+                <button
+                  type="button"
+                  aria-label="Больше дней"
+                  onClick={() => setDays((d) => Math.min(30, d + 1))}
+                  className="flex h-9 w-9 items-center justify-center text-muted hover:text-ink"
+                >
+                  <Plus size={15} />
+                </button>
+              </div>
+            </div>
+            <p className="flex-1 text-[12px] leading-snug text-faint">
+              {interval
+                ? `Обычно привозят раз в ${fmtQty(Math.round(interval))} ${plural(Math.round(interval), "день", "дня", "дней")}, плюс день на доставку. `
+                : ""}
+              {withRate
+                ? `Считаем по расходу за 4 недели (есть у ${withRate} из ${list.length}), но не меньше минимума.`
+                : "Расход ещё не накопился — пока подбираем до минимума. Делайте пересчёт каждый день."}
+            </p>
+            <button
+              type="button"
+              className="btn-primary h-9 shrink-0 text-[13px]"
+              onClick={fillSuggested}
+              disabled={!suggestCount}
+            >
+              <Wand2 size={15} /> Подобрать{suggestCount ? ` (${suggestCount})` : ""}
             </button>
+          </div>
+          <div className="flex flex-wrap gap-2">
             <button
               type="button"
               className="btn-ghost h-9 text-[13px]"
@@ -105,15 +166,18 @@ export function OrderBuilder({
           <ul className="divide-y divide-line">
             {list.map((p) => {
               const v = vals[p.id] ?? "";
-              const st = stockStatus(p.stock, p.min_stock);
+              const st = stockStatus(p.stock, p.min_stock, p.days_left);
+              const sug = suggestions.get(p.id) ?? 0;
               return (
                 <li key={p.id} className={`flex items-center gap-3 px-3 py-2.5 md:px-5 ${toNum(v) > 0 ? "bg-accent/[0.06]" : ""}`}>
                   <ProductThumb src={p.image} alt={p.name} size={40} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[14px]">{p.name}</p>
-                    <p className="text-[12px] text-faint tabular-nums">
-                      на складе {fmtQty(p.stock)} {p.unit}
-                      {p.min_stock > 0 ? ` · мин. ${fmtQty(p.min_stock)}` : ""}
+                    <p className="truncate text-[12px] text-faint tabular-nums">
+                      есть {fmtQty(p.stock)} {p.unit}
+                      {p.rate !== null ? ` · ${fmtRate(p.rate)}/дн` : ""}
+                      {p.days_left !== null && p.stock > 0 ? ` · хватит ${fmtDaysLeft(p.days_left)}` : ""}
+                      {p.rate === null && p.min_stock > 0 ? ` · мин. ${fmtQty(p.min_stock)}` : ""}
                     </p>
                   </div>
                   <div className="max-sm:hidden">{st !== "ok" ? <StatusBadge status={st} /> : null}</div>
@@ -122,7 +186,8 @@ export function OrderBuilder({
                       value={v}
                       onChange={(e) => setVals((s) => ({ ...s, [p.id]: e.target.value }))}
                       inputMode="decimal"
-                      placeholder="0"
+                      placeholder={sug > 0 ? toInput(sug) : "0"}
+                      title={sug > 0 ? `Предлагаем ${toInput(sug)} ${p.unit}` : undefined}
                       aria-label={`Заказать: ${p.name}`}
                       className={`h-10 w-full rounded-xl border bg-panel-2 pr-9 pl-3 text-right text-[16px] font-medium tabular-nums outline-none focus:border-accent focus:ring-2 focus:ring-accent/25 ${
                         toNum(v) > 0 ? "border-accent/50" : "border-line"

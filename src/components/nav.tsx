@@ -14,6 +14,7 @@ import {
   ScanLine,
   Send,
   Tags,
+  TrendingDown,
   Users,
   X,
 } from "lucide-react";
@@ -22,20 +23,21 @@ import { logout } from "@/app/actions/auth";
 
 type Item = { href: string; label: string; icon: React.ElementType; badge?: number; admin?: boolean };
 
-function sections(alerts: number): { title: string; items: Item[] }[] {
+function sections(alerts: number, countDue: number): { title: string; items: Item[] }[] {
   return [
     {
       title: "Обзор",
       items: [
         { href: "/", label: "Дашборд", icon: LayoutGrid },
         { href: "/stock", label: "Остатки", icon: Boxes, badge: alerts },
+        { href: "/consumption", label: "Расход", icon: TrendingDown },
       ],
     },
     {
       title: "Операции",
       items: [
         { href: "/deliveries", label: "Поставки", icon: PackagePlus },
-        { href: "/count", label: "Пересчёт", icon: ScanLine },
+        { href: "/count", label: "Пересчёт", icon: ScanLine, badge: countDue },
         { href: "/order", label: "Заявка", icon: Send },
       ],
     },
@@ -54,13 +56,18 @@ function isActive(pathname: string, href: string) {
   return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(href + "/");
 }
 
-type NavProps = { user: { name: string; username: string; role: string }; alerts: number };
+type NavProps = {
+  user: { name: string; username: string; role: string };
+  alerts: number;
+  /** Сколько поставщиков сегодня ещё не пересчитаны. */
+  countDue: number;
+};
 
-function NavList({ user, alerts, onNavigate }: NavProps & { onNavigate?: () => void }) {
+function NavList({ user, alerts, countDue, onNavigate }: NavProps & { onNavigate?: () => void }) {
   const pathname = usePathname();
   return (
     <nav className="flex flex-col gap-5">
-      {sections(alerts).map((s) => {
+      {sections(alerts, countDue).map((s) => {
         const items = s.items.filter((i) => !i.admin || user.role === "admin");
         if (!items.length) return null;
         return (
@@ -192,6 +199,8 @@ export function MobileNav(props: NavProps) {
           {MOBILE.map((i) => {
             const active = isActive(pathname, i.href);
             const Icon = i.icon;
+            const dot =
+              (i.href === "/stock" && props.alerts > 0) || (i.href === "/count" && props.countDue > 0);
             return (
               <li key={i.href}>
                 <Link
@@ -201,11 +210,14 @@ export function MobileNav(props: NavProps) {
                   }`}
                 >
                   <span
-                    className={`flex h-8 w-12 items-center justify-center rounded-full transition ${
+                    className={`relative flex h-8 w-12 items-center justify-center rounded-full transition ${
                       active ? "bg-accent-soft text-[#8cb4ff]" : ""
                     }`}
                   >
                     <Icon size={20} strokeWidth={1.9} />
+                    {dot ? (
+                      <span className="absolute right-2 top-1 h-2 w-2 rounded-full bg-warn ring-2 ring-panel" />
+                    ) : null}
                   </span>
                   {i.label}
                 </Link>

@@ -2,9 +2,9 @@
 
 import { useActionState, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Search, SlidersHorizontal, Send } from "lucide-react";
-import type { Product, Supplier } from "@/lib/queries";
-import { fmtQty, plural, stockStatus } from "@/lib/format";
+import { Hourglass, Search, SlidersHorizontal, Send } from "lucide-react";
+import type { ProductEx, Supplier } from "@/lib/queries";
+import { fmtDaysLeft, fmtQty, fmtRate, LOW_DAYS, plural, stockStatus } from "@/lib/format";
 import { quickUpdate } from "@/app/actions/stock";
 import { SupplierChips } from "@/components/supplier-chips";
 import { Modal } from "@/components/modal";
@@ -17,7 +17,7 @@ export function StockBoard({
   initialSupplier,
   initialFilter,
 }: {
-  products: Product[];
+  products: ProductEx[];
   suppliers: Supplier[];
   initialSupplier: number | null;
   initialFilter: "all" | "attention";
@@ -25,18 +25,18 @@ export function StockBoard({
   const [supplier, setSupplier] = useState<number | null>(initialSupplier);
   const [filter, setFilter] = useState(initialFilter);
   const [q, setQ] = useState("");
-  const [editing, setEditing] = useState<Product | null>(null);
+  const [editing, setEditing] = useState<ProductEx | null>(null);
 
   const rows = useMemo(() => {
     const needle = q.trim().toLowerCase();
     return products
-      .map((p) => ({ ...p, status: stockStatus(p.stock, p.min_stock) }))
+      .map((p) => ({ ...p, status: stockStatus(p.stock, p.min_stock, p.days_left) }))
       .filter((p) => (supplier ? p.supplier_id === supplier : true))
       .filter((p) => (filter === "attention" ? p.status !== "ok" : true))
       .filter((p) => (needle ? p.name.toLowerCase().includes(needle) : true));
   }, [products, supplier, filter, q]);
 
-  const attentionCount = products.filter((p) => stockStatus(p.stock, p.min_stock) !== "ok").length;
+  const attentionCount = products.filter((p) => stockStatus(p.stock, p.min_stock, p.days_left) !== "ok").length;
   const groups = suppliers
     .map((s) => ({ ...s, items: rows.filter((r) => r.supplier_id === s.id) }))
     .filter((g) => g.items.length);
@@ -122,9 +122,21 @@ export function StockBoard({
                           {fmtQty(p.stock)}
                           <span className="ml-1 text-[13px] font-normal text-muted">{p.unit}</span>
                         </p>
-                        <p className="text-[12px] text-faint tabular-nums">
-                          {p.min_stock > 0 ? `мин. ${fmtQty(p.min_stock)}` : "мин. —"}
-                        </p>
+                        {p.days_left !== null && p.stock > 0 ? (
+                          <p
+                            title={`Расход ${fmtRate(p.rate ?? 0)} ${p.unit} в день`}
+                            className={`flex items-center gap-1 text-[12px] tabular-nums ${
+                              p.days_left < LOW_DAYS ? "text-warn" : "text-muted"
+                            }`}
+                          >
+                            <Hourglass size={12} />
+                            {fmtDaysLeft(p.days_left)}
+                          </p>
+                        ) : (
+                          <p className="text-[12px] text-faint tabular-nums">
+                            {p.min_stock > 0 ? `мин. ${fmtQty(p.min_stock)}` : "мин. —"}
+                          </p>
+                        )}
                       </div>
                     </button>
                   </li>
@@ -154,7 +166,7 @@ function QuickEdit({
   supplierName,
   onDone,
 }: {
-  product: Product;
+  product: ProductEx;
   supplierName: string;
   onDone: () => void;
 }) {
@@ -202,13 +214,43 @@ function QuickEdit({
           />
         </div>
       </div>
+      <ConsumptionStats product={product} />
       <p className="text-[12px] text-faint">
-        Когда остаток опускается ниже минимума, позиция помечается «Мало» и попадает в «Требует внимания».
+        «Мало» — когда остаток ниже минимума или по расходу его хватит меньше чем на {LOW_DAYS} дня.
       </p>
       {state?.error ? <Notice kind="error">{state.error}</Notice> : null}
       <SubmitButton className="btn-primary w-full" pendingText="Сохраняем…">
         Сохранить
       </SubmitButton>
     </form>
+  );
+}
+
+function ConsumptionStats({ product: p }: { product: ProductEx }) {
+  if (p.rate === null) {
+    return (
+      <div className="rounded-xl border border-line bg-panel-2 px-3.5 py-3 text-[13px] text-muted">
+        Расход появится после двух пересчётов этой позиции с разницей хотя бы в сутки.
+      </div>
+    );
+  }
+  const cells = [
+    { label: "Расход в день", value: `${fmtRate(p.rate)} ${p.unit}` },
+    {
+      label: "Хватит на",
+      value: p.days_left === null ? "—" : fmtDaysLeft(p.days_left),
+      warn: p.days_left !== null && p.days_left < LOW_DAYS,
+    },
+    { label: "Ушло за 7 дней", value: `${fmtQty(Math.round(p.used_7d * 10) / 10)} ${p.unit}` },
+  ];
+  return (
+    <div className="grid grid-cols-3 divide-x divide-line rounded-xl border border-line bg-panel-2">
+      {cells.map((c) => (
+        <div key={c.label} className="px-3 py-2.5">
+          <p className="text-[11px] text-faint">{c.label}</p>
+          <p className={`mt-0.5 text-[15px] font-medium tabular-nums ${c.warn ? "text-warn" : ""}`}>{c.value}</p>
+        </div>
+      ))}
+    </div>
   );
 }
