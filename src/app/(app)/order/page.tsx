@@ -20,7 +20,7 @@ export default async function OrderPage({
     <div>
       <PageHeader
         title="Заявка поставщику"
-        subtitle="Соберите заявку и отправьте в WhatsApp одним нажатием, в привычном формате"
+        subtitle="Отметьте, что нужно заказать: текст заявки соберётся сам, его можно скопировать"
       />
       <OrderBuilder suppliers={suppliers} products={products} initialSupplier={initialSupplier} />
     </div>

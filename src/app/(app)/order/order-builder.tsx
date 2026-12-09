@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Check, Copy, Eraser, MessageCircle, Share2, Wand2, Warehouse } from "lucide-react";
+import { Check, Copy, Eraser, Wand2, Warehouse } from "lucide-react";
 import type { Product, Supplier } from "@/lib/queries";
 import { fmtQty, stockStatus } from "@/lib/format";
 import { SupplierChips } from "@/components/supplier-chips";
@@ -68,18 +68,6 @@ export function OrderBuilder({
     }
     setCopied(true);
     setTimeout(() => setCopied(false), 1800);
-  };
-
-  const share = async () => {
-    if (navigator.share) {
-      try {
-        await navigator.share({ text });
-      } catch {
-        /* отменено */
-      }
-    } else {
-      copy();
-    }
   };
 
   return (
@@ -155,17 +143,10 @@ export function OrderBuilder({
         <p className="flex-1 text-[14px] text-muted">
           В заявке: <span className="text-ink tabular-nums">{filled}</span>
         </p>
-        <button type="button" onClick={copy} className="btn-ghost h-10" disabled={!filled && !withEmpty} aria-label="Копировать">
-          {copied ? <Check size={16} className="text-good" /> : <Copy size={16} />}
+        <button type="button" onClick={copy} className="btn-primary h-10" disabled={!filled && !withEmpty}>
+          {copied ? <Check size={16} /> : <Copy size={16} />}
+          {copied ? "Скопировано" : "Копировать"}
         </button>
-        <a
-          href={`https://wa.me/?text=${encodeURIComponent(text)}`}
-          target="_blank"
-          rel="noreferrer"
-          className={`btn h-10 bg-[#1faa53] text-white hover:bg-[#1a9549] ${!filled && !withEmpty ? "pointer-events-none opacity-50" : ""}`}
-        >
-          <MessageCircle size={16} /> WhatsApp
-        </a>
       </div>
 
       <aside className="min-w-0 pb-24 xl:sticky xl:top-7 xl:self-start xl:pb-0">
@@ -186,23 +167,10 @@ export function OrderBuilder({
             />
             Показывать пустые позиции (весь список, как раньше)
           </label>
-          <div className="mt-4 grid grid-cols-2 gap-2">
-            <button type="button" onClick={copy} className="btn-ghost" disabled={!filled && !withEmpty}>
-              {copied ? <Check size={16} className="text-good" /> : <Copy size={16} />}
-              {copied ? "Скопировано" : "Копировать"}
-            </button>
-            <a
-              href={`https://wa.me/?text=${encodeURIComponent(text)}`}
-              target="_blank"
-              rel="noreferrer"
-              className={`btn bg-[#1faa53] text-white hover:bg-[#1a9549] ${!filled && !withEmpty ? "pointer-events-none opacity-50" : ""}`}
-            >
-              <MessageCircle size={16} /> WhatsApp
-            </a>
-            <button type="button" onClick={share} className="btn-ghost col-span-2 sm:hidden" disabled={!filled && !withEmpty}>
-              <Share2 size={16} /> Поделиться
-            </button>
-          </div>
+          <button type="button" onClick={copy} className="btn-primary mt-4 w-full" disabled={!filled && !withEmpty}>
+            {copied ? <Check size={16} /> : <Copy size={16} />}
+            {copied ? "Скопировано" : "Копировать текст"}
+          </button>
         </div>
       </aside>
     </div>
