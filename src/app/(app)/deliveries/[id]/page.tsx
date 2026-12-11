@@ -20,6 +20,7 @@ export default async function EditDeliveryPage({ params }: { params: Promise<{ i
   return (
     <div className="max-w-3xl">
       <PageHeader
+        eyebrow="Операции · поставки"
         title="Изменить поставку"
         subtitle={`${supplier?.name ?? ""} · ${fmtDayLong(delivery.delivered_on)}`}
         actions={<DeleteDeliveryButton id={delivery.id} label={`${supplier?.name}, ${fmtDayLong(delivery.delivered_on)}`} />}

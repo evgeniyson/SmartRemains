@@ -1,24 +1,34 @@
 @import "tailwindcss";
 
+/* Дизайн-система Pulse UI: тёмная, с бирюзовым акцентом. Значения из css/tokens.css набора. */
 @theme {
-  --color-bg: #0e0e10;
-  --color-panel: #161619;
-  --color-panel-2: #1d1d21;
-  --color-panel-3: #25252a;
-  --color-line: #2a2a30;
-  --color-line-2: #36363d;
-  --color-ink: #ededef;
-  --color-muted: #9a9aa3;
-  --color-faint: #6b6b74;
-  --color-accent: #3b82f6;
-  --color-accent-2: #2563eb;
-  --color-accent-soft: #3b82f61f;
-  --color-good: #0aac23;
-  --color-warn: #fbb315;
-  --color-bad: #dc3c3d;
+  --color-bg: #05080b;
+  --color-sidebar: #091119;
+  --color-panel: #0e1a24;
+  --color-panel-2: #132532;
+  --color-panel-3: #1a3142;
+  --color-field: #09141d;
+  --color-line: #253c4a;
+  --color-line-2: #3a5b6d;
+  --color-ink: #f4fbff;
+  --color-muted: #a9bfcc;
+  --color-faint: #6f8a99;
+  --color-accent: #00b4f0;
+  --color-accent-2: #7de3ff;
+  --color-accent-light: #81e7ff;
+  --color-accent-ink: #051019;
+  --color-accent-soft: #112c3a;
+  --color-accent-line: #26647d;
+  --color-good: #7aebc4;
+  --color-good-soft: #153730;
+  --color-warn: #ffd180;
+  --color-warn-soft: #41321d;
+  --color-bad: #ff9aab;
+  --color-bad-soft: #431f2d;
 
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --radius-card: 18px;
+  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --radius-card: 16px;
+  --ease-pulse: cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
 html {
@@ -30,7 +40,13 @@ body {
   background: var(--color-bg);
   color: var(--color-ink);
   font-family: var(--font-sans);
+  font-weight: 500;
   -webkit-tap-highlight-color: transparent;
+}
+
+:where(a, button, input, select, textarea, summary):focus-visible {
+  outline: 2px solid var(--color-accent-light);
+  outline-offset: 3px;
 }
 
 /* Числовые поля без стрелок */
@@ -52,32 +68,106 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   .card {
     @apply rounded-[var(--radius-card)] border border-line bg-panel;
   }
+  /* Главная карточка экрана: сетка на глубоком бирюзовом фоне */
+  .hero {
+    @apply relative overflow-hidden rounded-[24px] border border-[#21516a] bg-[#0b2637] bg-[url(/ui/backgrounds/grid.svg)] bg-cover bg-center;
+  }
+  .eyebrow {
+    @apply text-[10.5px] font-extrabold tracking-[0.15em] text-accent-light uppercase;
+  }
   .field {
-    @apply h-11 w-full rounded-xl border border-line bg-panel-2 px-3.5 text-[15px] text-ink outline-none transition placeholder:text-faint focus:border-accent focus:ring-2 focus:ring-accent/25;
+    @apply h-11 w-full rounded-[10px] border border-line bg-field px-3.5 text-[15px] font-medium text-ink transition outline-none placeholder:text-faint focus:border-accent-light/70 focus:ring-2 focus:ring-accent/20 aria-invalid:border-bad;
   }
   .label {
-    @apply mb-1.5 block text-[13px] font-medium text-muted;
+    @apply mb-1.5 block text-[12.5px] font-bold text-ink;
   }
   .btn,
   .btn-primary,
   .btn-ghost,
   .btn-danger {
-    @apply inline-flex h-11 items-center justify-center gap-2 rounded-xl px-4 text-[14px] font-medium transition select-none disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex h-11 items-center justify-center gap-2 rounded-[10px] border border-transparent px-4 text-[14px] font-bold whitespace-nowrap transition duration-150 select-none disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-primary {
-    @apply bg-accent text-white hover:bg-accent-2;
+    @apply bg-accent text-accent-ink hover:bg-accent-2;
   }
   .btn-ghost {
-    @apply border border-line bg-panel-2 text-ink hover:bg-panel-3;
+    @apply border-line bg-panel-2 text-ink hover:border-[#4c8196];
   }
   .btn-danger {
-    @apply border border-bad/40 bg-bad/10 text-[#ff8a8a] hover:bg-bad/20;
+    @apply border-[#723443] bg-[#421d2b] text-[#ffbac6] hover:bg-[#4f2434];
   }
   .chip {
-    @apply inline-flex h-9 shrink-0 items-center gap-2 rounded-full border border-line bg-panel-2 px-3.5 text-[13px] font-medium text-muted transition hover:text-ink;
+    @apply inline-flex h-10 shrink-0 items-center gap-2 rounded-full border border-line bg-panel px-3.5 text-[13px] font-bold text-muted transition hover:text-ink;
   }
   .chip-active {
-    @apply border-accent/50 bg-accent-soft text-ink;
+    @apply border-[#2b7c98] bg-[#112d3a] text-accent-light hover:text-accent-light;
+  }
+}
+
+/* Анимации набора: появление, скелетон, парение, подтверждение */
+@keyframes pulse-enter {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes pulse-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+@keyframes pulse-float {
+  50% {
+    transform: translateY(-5px);
+  }
+}
+@keyframes pulse-check {
+  from {
+    opacity: 0.55;
+    transform: scale(0.88);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.motion-enter {
+  animation: pulse-enter 230ms var(--ease-pulse) both;
+}
+/* Для обёртки страницы: без fill "forwards", чтобы после анимации не оставался transform —
+   иначе модалки с position: fixed внутри страницы позиционировались бы относительно неё. */
+.motion-page {
+  animation: pulse-enter 230ms var(--ease-pulse) backwards;
+}
+.motion-float {
+  animation: pulse-float 4s ease-in-out infinite;
+}
+.motion-check {
+  animation: pulse-check 230ms var(--ease-pulse) both;
+}
+.skeleton {
+  display: block;
+  min-height: 16px;
+  border-radius: 10px;
+  background: linear-gradient(90deg, #172b38 20%, #2b4553 45%, #172b38 70%);
+  background-size: 230% 100%;
+  animation: pulse-shimmer 1.8s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 
@@ -86,4 +176,9 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 }
 .scrollbar-none::-webkit-scrollbar {
   display: none;
+}
+
+/* Иконки lucide, которых нет в наборе, рисуем той же толщиной линии, что и иконки набора */
+.lucide {
+  stroke-width: 1.75;
 }

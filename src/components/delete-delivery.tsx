@@ -22,7 +22,7 @@ export function DeleteDeliveryButton({
     >
       <input type="hidden" name="id" value={id} />
       {compact ? (
-        <SubmitButton className="btn h-9 w-9 px-0 text-muted hover:bg-bad/10 hover:text-[#ff8a8a]">
+        <SubmitButton className="btn h-9 w-9 px-0 text-muted hover:bg-bad/10 hover:text-bad">
           <Trash2 size={16} aria-label="Удалить" />
         </SubmitButton>
       ) : (

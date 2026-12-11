@@ -23,6 +23,7 @@ export default async function OrderPage({
   return (
     <div>
       <PageHeader
+        eyebrow="Операции"
         title="Заявка поставщику"
         subtitle="Приложение подберёт количество по расходу, его можно поправить. Текст заявки соберётся сам."
       />

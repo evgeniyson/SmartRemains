@@ -18,7 +18,7 @@ export default async function NewDeliveryPage({
 
   return (
     <div className="max-w-3xl">
-      <PageHeader title="Новая поставка" subtitle="Выберите поставщика и укажите, сколько чего привезли" />
+      <PageHeader eyebrow="Операции · поставки" title="Новая поставка" subtitle="Выберите поставщика и укажите, сколько чего привезли" />
       <DeliveryForm suppliers={suppliers} products={products} initialSupplier={initialSupplier} />
     </div>
   );

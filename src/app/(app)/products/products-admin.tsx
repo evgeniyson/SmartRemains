@@ -1,7 +1,8 @@
 "use client";
 
 import { useActionState, useEffect, useState } from "react";
-import { Archive, ArchiveRestore, Pencil, Plus } from "lucide-react";
+import { Archive, ArchiveRestore } from "lucide-react";
+import { Icon } from "@/components/icons";
 import type { Product, Supplier } from "@/lib/queries";
 import { fmtQty, UNITS } from "@/lib/format";
 import { saveProduct, setProductArchived } from "@/app/actions/admin";
@@ -23,11 +24,12 @@ export function ProductsAdmin({ suppliers, products }: { suppliers: Supplier[]; 
   return (
     <div>
       <PageHeader
+        eyebrow="Управление"
         title="Товары"
         subtitle="Названия, единицы измерения и минимальные остатки"
         actions={
           <button className="btn-primary" onClick={() => setEditing("new")}>
-            <Plus size={16} /> Добавить позицию
+            <Icon name="plus" size={16} /> Добавить позицию
           </button>
         }
       />
@@ -40,7 +42,7 @@ export function ProductsAdmin({ suppliers, products }: { suppliers: Supplier[]; 
               type="checkbox"
               checked={showArchived}
               onChange={(e) => setShowArchived(e.target.checked)}
-              className="h-4 w-4 accent-[#3b82f6]"
+              className="h-4 w-4 accent-accent"
             />
             Показать скрытые ({archivedCount})
           </label>
@@ -53,7 +55,7 @@ export function ProductsAdmin({ suppliers, products }: { suppliers: Supplier[]; 
           .filter((g) => g.items.length)
           .map((g) => (
             <section key={g.id}>
-              <h2 className="mb-2.5 text-[15px] font-medium">{g.name}</h2>
+              <h2 className="mb-2.5 text-[16px] font-bold tracking-[-0.02em]">{g.name}</h2>
               <div className="card overflow-hidden">
                 <ul className="divide-y divide-line">
                   {g.items.map((p) => (
@@ -75,7 +77,7 @@ export function ProductsAdmin({ suppliers, products }: { suppliers: Supplier[]; 
                         aria-label={`Изменить: ${p.name}`}
                         title="Изменить"
                       >
-                        <Pencil size={15} />
+                        <Icon name="edit" size={15} />
                       </button>
                       <form action={setProductArchived}>
                         <input type="hidden" name="id" value={p.id} />

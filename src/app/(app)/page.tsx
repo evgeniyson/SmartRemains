@@ -1,22 +1,11 @@
 import Link from "next/link";
-import {
-  ArrowRight,
-  ArrowUpRight,
-  BellRing,
-  CircleAlert,
-  CircleCheck,
-  CircleX,
-  PackagePlus,
-  ScanLine,
-  Send,
-  Sparkles,
-} from "lucide-react";
+import { Icon, type IconName } from "@/components/icons";
 import { requireUser } from "@/lib/auth";
 import { getDashboard, getProductsEx, getSupplierCounts, getSuppliers } from "@/lib/queries";
 import { fmtDay, fmtDayLong, fmtDaysLeft, fmtQty, plural, stockStatus } from "@/lib/format";
 import { DeliveriesChart } from "@/components/deliveries-chart";
 import { LocalTime } from "@/components/client";
-import { ProductThumb, StatusBadge } from "@/components/ui";
+import { Art, PageHeader, ProductThumb, StatusBadge, type ArtName } from "@/components/ui";
 
 export default async function DashboardPage() {
   const user = await requireUser();
@@ -52,101 +41,90 @@ export default async function DashboardPage() {
     };
   });
 
+  const attentionTotal = low.length + out.length;
+  const hero: HeroProps = firstRun
+    ? {
+        art: "parcel",
+        eyebrow: "Первый запуск · каталог загружен",
+        title: "Начните с пересчёта",
+        text: `${products.length} позиций у ${suppliers.length} поставщиков уже в каталоге. Внесите, сколько чего сейчас на складе, — это станет точкой отсчёта.`,
+        action: { href: "/count", label: "Начать пересчёт", icon: "scan" },
+      }
+    : dueSuppliers.length
+      ? {
+          art: "scan",
+          eyebrow: "Сегодня · пересчёт",
+          title: "Пора пересчитать склад",
+          text: `Не пересчитаны: ${
+            dueSuppliers.length === suppliers.length ? "все поставщики" : dueSuppliers.map((s) => s.name).join(", ")
+          }. Раз в день — и приложение само посчитает расход и на сколько дней хватит остатка.`,
+          action: { href: `/count?supplier=${dueSuppliers[0].slug}`, label: "Пересчитать", icon: "scan" },
+        }
+      : attentionTotal
+        ? {
+            art: "parcel",
+            eyebrow: "Сегодня · остатки",
+            title: "Проверьте, что заканчивается",
+            text: `${attentionTotal} ${plural(attentionTotal, "позиции", "позициям", "позициям")} нужна поставка. Соберите заявку — количество подберётся по расходу.`,
+            action: { href: "/order", label: "Составить заявку", icon: "list" },
+            secondary: { href: "/stock?filter=attention", label: "Показать" },
+          }
+        : {
+            art: "success",
+            eyebrow: "Сегодня · всё в порядке",
+            title: "Всё в норме",
+            text: "Склад пересчитан, ничего не заканчивается.",
+            action: { href: "/stock", label: "Остатки", icon: "box" },
+          };
+
   return (
     <div>
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-3 md:mb-7">
-        <div>
-          <h1 className="text-[26px] font-semibold tracking-tight md:text-[30px]">
-            Привет, {user.name.split(" ")[0]}
-          </h1>
-          <p className="mt-1 text-[14px] text-muted">
-            <span>{fmtDayLong(dash.today)}</span>
-            {dash.lastCount ? (
-              <>
-                {" · "}последний пересчёт <LocalTime iso={dash.lastCount.created_at} relative />
-                {dash.lastCount.user_name ? `, ${dash.lastCount.user_name}` : ""}
-              </>
-            ) : null}
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <Link href="/count" className="btn-ghost">
-            <ScanLine size={16} /> Пересчёт
-          </Link>
-          <Link href="/deliveries/new" className="btn-primary">
-            <PackagePlus size={16} /> Новая поставка
-          </Link>
-        </div>
-      </div>
+      <PageHeader
+        eyebrow={fmtDayLong(dash.today)}
+        title={`Привет, ${user.name.split(" ")[0]}`}
+        subtitle={
+          dash.lastCount ? (
+            <>
+              Последний пересчёт <LocalTime iso={dash.lastCount.created_at} relative />
+              {dash.lastCount.user_name ? `, ${dash.lastCount.user_name}` : ""}
+            </>
+          ) : (
+            "Остатки и поставки в одном месте."
+          )
+        }
+        actions={
+          <>
+            <Link href="/count" className="btn-ghost">
+              <Icon name="scan" size={18} /> Пересчёт
+            </Link>
+            <Link href="/deliveries/new" className="btn-primary">
+              <Icon name="plus" size={18} /> Новая поставка
+            </Link>
+          </>
+        }
+      />
 
-      {firstRun ? (
-        <div className="card mb-4 flex flex-col gap-4 border-accent/30 bg-gradient-to-br from-accent/12 to-transparent p-5 sm:flex-row sm:items-center">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-accent/20 text-[#8cb4ff]">
-            <Sparkles size={20} />
-          </div>
-          <div className="flex-1">
-            <p className="font-medium">Каталог загружен: {products.length} позиций у {suppliers.length} поставщиков</p>
-            <p className="mt-0.5 text-[14px] text-muted">
-              Начните с пересчёта: внесите, сколько чего сейчас на складе. Дальше остатки будут
-              пополняться поставками.
-            </p>
-          </div>
-          <Link href="/count" className="btn-primary shrink-0">
-            Начать пересчёт <ArrowRight size={16} />
-          </Link>
-        </div>
-      ) : null}
-
-      {!firstRun && dueSuppliers.length ? (
-        <div className="card mb-4 flex flex-col gap-3 border-warn/25 bg-gradient-to-br from-warn/8 to-transparent p-4 sm:flex-row sm:items-center sm:p-5">
-          <div className="flex min-w-0 flex-1 items-start gap-3 sm:items-center">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-warn/15 text-warn sm:h-11 sm:w-11 sm:rounded-2xl">
-              <BellRing size={18} />
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-[15px] font-medium sm:text-[16px]">
-                Сегодня не пересчитаны:{" "}
-                {dueSuppliers.length === suppliers.length
-                  ? "все поставщики"
-                  : dueSuppliers.map((s) => s.name).join(", ")}
-              </p>
-              <p className="mt-0.5 text-[13px] text-muted sm:text-[14px]">
-                Пересчёт раз в день — и приложение само посчитает расход и на сколько дней хватит остатка.
-              </p>
-            </div>
-          </div>
-          <Link
-            href={`/count?supplier=${dueSuppliers[0].slug}`}
-            className="btn-primary shrink-0"
-          >
-            <ScanLine size={16} /> Пересчитать
-          </Link>
-        </div>
-      ) : null}
+      <Hero {...hero} />
 
       {/* KPI */}
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <Kpi label="В наличии" value={`${inStock}`} suffix={`из ${products.length}`}>
+      <div className="mt-3 grid grid-cols-2 gap-3 xl:grid-cols-4">
+        <Kpi label="В наличии" value={`${inStock}`} suffix={`из ${products.length}`} art="success">
           <MeterBar ok={withStatus.length - out.length - low.length} low={low.length} out={out.length} />
         </Kpi>
         <Kpi
           label="Нет на складе"
           value={String(out.length)}
-          icon={<CircleX size={16} className="text-bad" />}
+          art="empty"
           hint={out.length ? "позиции с нулевым остатком" : "всё есть"}
         />
-        <Kpi
-          label="Мало"
-          value={String(low.length)}
-          icon={<CircleAlert size={16} className="text-warn" />}
-          hint="ниже минимума или кончится за 2 дня"
-        />
+        <Kpi label="Мало" value={String(low.length)} art="analytics" hint="ниже минимума или кончится за 2 дня" />
         <Kpi
           label="Поставок за 7 дней"
           value={String(dash.week.cur)}
+          art="delivery"
           hint={
             <span>
-              <span className={weekDelta > 0 ? "text-[#4ade80]" : weekDelta < 0 ? "text-[#ff8a8a]" : ""}>
+              <span className={weekDelta > 0 ? "text-good" : weekDelta < 0 ? "text-bad" : ""}>
                 {weekDelta > 0 ? "+" : ""}
                 {weekDelta}
               </span>{" "}
@@ -161,11 +139,11 @@ export default async function DashboardPage() {
         <section className="card flex flex-col p-5">
           <div className="mb-5 flex items-start justify-between gap-3">
             <div>
-              <h2 className="text-[16px] font-medium">Поставки за 14 дней</h2>
+              <h2 className="text-[18px] font-bold tracking-[-0.025em]">Поставки за 14 дней</h2>
               <p className="mt-0.5 text-[13px] text-muted">Количество поставок по дням</p>
             </div>
             <Link href="/deliveries" className="chip">
-              Все поставки <ArrowUpRight size={14} />
+              Все поставки <Icon name="arrow-up-right" size={14} />
             </Link>
           </div>
           <div className="flex-1">
@@ -177,7 +155,7 @@ export default async function DashboardPage() {
         <section className="card flex flex-col p-5">
           <div className="mb-3 flex items-start justify-between gap-3">
             <div>
-              <h2 className="text-[16px] font-medium">Требует внимания</h2>
+              <h2 className="text-[18px] font-bold tracking-[-0.025em]">Требует внимания</h2>
               <p className="mt-0.5 text-[13px] text-muted">
                 {low.length + out.length
                   ? `${low.length + out.length} ${plural(low.length + out.length, "позиция", "позиции", "позиций")}`
@@ -185,7 +163,7 @@ export default async function DashboardPage() {
               </p>
             </div>
             <Link href="/order" className="chip">
-              <Send size={14} /> Заявка
+              <Icon name="list" size={14} /> Заявка
             </Link>
           </div>
           {attention.length ? (
@@ -213,12 +191,12 @@ export default async function DashboardPage() {
             </ul>
           ) : (
             <div className="flex flex-1 flex-col items-center justify-center py-8 text-center text-muted">
-              <CircleCheck className="mb-2 text-good" />
+              <Icon name="check" className="mb-2 text-good" />
               <p className="text-[14px]">Ничего не заканчивается</p>
             </div>
           )}
           {low.length + out.length > attention.length ? (
-            <Link href="/stock?filter=attention" className="mt-2 text-[13px] text-[#8cb4ff] hover:underline">
+            <Link href="/stock?filter=attention" className="mt-2 text-[13px] text-accent-light hover:underline">
               Показать все ({low.length + out.length})
             </Link>
           ) : null}
@@ -229,9 +207,9 @@ export default async function DashboardPage() {
         {/* Последние поставки */}
         <section className="card p-5">
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-[16px] font-medium">Последние поставки</h2>
+            <h2 className="text-[18px] font-bold tracking-[-0.025em]">Последние поставки</h2>
             <Link href="/deliveries/new" className="chip">
-              <PackagePlus size={14} /> Добавить
+              <Icon name="plus" size={14} /> Добавить
             </Link>
           </div>
           {dash.recent.length ? (
@@ -272,7 +250,7 @@ export default async function DashboardPage() {
 
         {/* По поставщикам */}
         <section className="card p-5">
-          <h2 className="text-[16px] font-medium">По поставщикам</h2>
+          <h2 className="text-[18px] font-bold tracking-[-0.025em]">По поставщикам</h2>
           <div className="mt-1 mb-4 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-muted">
             <LegendDot className="bg-good" label="В норме" />
             <LegendDot className="bg-warn" label="Мало" />
@@ -283,9 +261,9 @@ export default async function DashboardPage() {
               <li key={s.id}>
                 <Link href={`/stock?supplier=${s.slug}`} className="group block">
                   <div className="mb-1.5 flex items-baseline justify-between gap-2">
-                    <span className="text-[14px] group-hover:text-[#8cb4ff]">{s.name}</span>
+                    <span className="text-[14px] group-hover:text-accent-light">{s.name}</span>
                     <span className="text-[12px] text-faint tabular-nums">
-                      {s.out ? <span className="text-[#ff8a8a]">нет {s.out}</span> : null}
+                      {s.out ? <span className="text-bad">нет {s.out}</span> : null}
                       {s.out && s.low ? " · " : ""}
                       {s.low ? <span className="text-warn">мало {s.low}</span> : null}
                       {!s.out && !s.low ? `${s.total} в норме` : ""}
@@ -302,30 +280,64 @@ export default async function DashboardPage() {
   );
 }
 
+type HeroProps = {
+  art: ArtName;
+  eyebrow: string;
+  title: string;
+  text: string;
+  action: { href: string; label: string; icon: IconName };
+  secondary?: { href: string; label: string };
+};
+
+/** Главная карточка: одна, самая важная задача на сегодня. */
+function Hero({ art, eyebrow, title, text, action, secondary }: HeroProps) {
+  return (
+    <section className="hero flex items-center gap-4 p-5 sm:min-h-[184px] sm:gap-6 sm:p-7">
+      <div className="min-w-0 flex-1">
+        <p className="eyebrow">{eyebrow}</p>
+        <h2 className="mt-2 text-[24px] leading-[1.09] font-extrabold tracking-[-0.045em] sm:text-[34px]">{title}</h2>
+        <p className="mt-2 max-w-[56ch] text-[14px] text-muted">{text}</p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Link href={action.href} className="btn-primary">
+            <Icon name={action.icon} size={18} /> {action.label}
+          </Link>
+          {secondary ? (
+            <Link href={secondary.href} className="btn-ghost">
+              {secondary.label} <Icon name="chevron-right" size={18} />
+            </Link>
+          ) : null}
+        </div>
+      </div>
+      <Art name={art} size={144} className="motion-float hidden w-[96px] sm:block md:w-[144px]" />
+      <Art name={art} size={72} className="motion-float self-start sm:hidden" />
+    </section>
+  );
+}
+
 function Kpi({
   label,
   value,
   suffix,
   hint,
-  icon,
+  art,
   children,
 }: {
   label: string;
   value: string;
   suffix?: string;
   hint?: React.ReactNode;
-  icon?: React.ReactNode;
+  art: ArtName;
   children?: React.ReactNode;
 }) {
   return (
-    <div className="card flex flex-col p-4 md:p-5">
-      <div className="flex items-center justify-between gap-2">
+    <div className="card flex flex-col p-3.5 md:p-5">
+      <div className="flex items-start justify-between gap-2">
         <p className="text-[13px] text-muted">{label}</p>
-        {icon}
+        <Art name={art} size={44} className="-mt-0.5 -mr-0.5 h-8 w-8 md:h-11 md:w-11" />
       </div>
-      <p className="mt-2 text-[30px] leading-none font-semibold tracking-tight tabular-nums md:text-[34px]">
+      <p className="mt-1 text-[28px] leading-none font-extrabold tracking-[-0.05em] tabular-nums md:text-[34px]">
         {value}
-        {suffix ? <span className="ml-1.5 text-[14px] font-normal text-faint">{suffix}</span> : null}
+        {suffix ? <span className="ml-1.5 text-[14px] font-medium tracking-normal text-faint">{suffix}</span> : null}
       </p>
       {hint ? <p className="mt-2 text-[12px] text-faint">{hint}</p> : null}
       {children ? <div className="mt-auto pt-3">{children}</div> : null}

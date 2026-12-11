@@ -48,7 +48,7 @@ export function DeliveriesChart({ days, today }: { days: Day[]; today: string })
               {isActive ? <div className="absolute inset-y-0 w-full rounded-md bg-panel-3/50" /> : null}
               <div className="relative w-full max-w-[26px]" style={{ height: d.deliveries ? `${h}%` : 0 }}>
                 <div
-                  className={`absolute inset-0 rounded-t-[4px] transition-colors ${isActive ? "bg-[#6aa5ff]" : "bg-accent"}`}
+                  className={`absolute inset-0 rounded-t-[4px] transition-colors ${isActive ? "bg-accent-light" : "bg-accent"}`}
                 />
                 {isActive ? (
                   <div

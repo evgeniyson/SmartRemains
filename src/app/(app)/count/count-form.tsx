@@ -1,7 +1,8 @@
 "use client";
 
 import { useActionState, useEffect, useMemo, useState } from "react";
-import { CircleCheck, Clock, CopyCheck, Eraser } from "lucide-react";
+import { Eraser } from "lucide-react";
+import { Icon } from "@/components/icons";
 import type { Product, Supplier, SupplierCount } from "@/lib/queries";
 import { fmtQty, parseQty, plural } from "@/lib/format";
 import { saveCount } from "@/app/actions/stock";
@@ -58,7 +59,7 @@ export function CountForm({
           {last?.last_at ? (
             last.days_ago === 0 ? (
               <>
-                <CircleCheck size={14} className="mt-[3px] shrink-0 text-good" />
+                <Icon name="check" size={14} className="mt-[3px] shrink-0 text-good" />
                 <span>
                   Уже пересчитано: <LocalTime iso={last.last_at} relative />
                   {last.user_name ? `, ${last.user_name}` : ""}
@@ -66,7 +67,7 @@ export function CountForm({
               </>
             ) : (
               <>
-                <Clock size={14} className="mt-[3px] shrink-0 text-warn" />
+                <Icon name="history" size={14} className="mt-[3px] shrink-0 text-warn" />
                 <span>
                   Последний пересчёт: <LocalTime iso={last.last_at} relative />
                   {last.user_name ? `, ${last.user_name}` : ""}
@@ -75,7 +76,7 @@ export function CountForm({
             )
           ) : (
             <>
-              <Clock size={14} className="mt-[3px] shrink-0 text-faint" />
+              <Icon name="history" size={14} className="mt-[3px] shrink-0 text-faint" />
               <span>Этого поставщика ещё не пересчитывали — первый пересчёт станет точкой отсчёта.</span>
             </>
           )}
@@ -86,7 +87,7 @@ export function CountForm({
             className="btn-ghost h-9 text-[13px]"
             onClick={() => setVals(Object.fromEntries(list.map((p) => [p.id, toInput(p.stock)])))}
           >
-            <CopyCheck size={15} /> Подставить текущие
+            <Icon name="copy" size={15} /> Подставить текущие
           </button>
           <button type="button" className="btn-ghost h-9 text-[13px]" onClick={() => setVals({})}>
             <Eraser size={15} /> Очистить
@@ -101,10 +102,10 @@ export function CountForm({
       ) : null}
 
       <div className="card overflow-hidden">
-        <div className="grid grid-cols-[1fr_auto_auto] items-center gap-3 border-b border-line px-4 py-2.5 text-[12px] text-faint md:px-5">
+        <div className="grid grid-cols-[1fr_auto_auto] items-center gap-2 border-b border-line px-3 py-2.5 text-[12px] text-faint sm:gap-3 md:px-5">
           <span>Позиция</span>
-          <span className="w-[72px] text-right">Было</span>
-          <span className="w-[104px] text-right">Факт</span>
+          <span className="w-[60px] text-right sm:w-[72px]">Было</span>
+          <span className="w-[96px] text-right sm:w-[104px]">Факт</span>
         </div>
         <ul className="divide-y divide-line">
           {list.map((p) => {
@@ -114,17 +115,17 @@ export function CountForm({
             return (
               <li
                 key={p.id}
-                className={`grid grid-cols-[1fr_auto_auto] items-center gap-3 px-3 py-2.5 md:px-5 ${
+                className={`grid grid-cols-[1fr_auto_auto] items-center gap-2 px-3 py-2.5 sm:gap-3 md:px-5 ${
                   v.trim() ? "bg-accent/[0.06]" : ""
                 }`}
               >
-                <div className="flex min-w-0 items-center gap-3">
+                <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
                   <ProductThumb src={p.image} alt={p.name} size={40} />
                   <div className="min-w-0">
-                    <p className="truncate text-[14px]">{p.name}</p>
+                    <p className="line-clamp-2 text-[14px] leading-snug break-words">{p.name}</p>
                     {diff !== null && diff !== 0 ? (
                       <p
-                        className={`truncate text-[12px] tabular-nums ${diff > 0 ? "text-muted" : "text-[#8cb4ff]"}`}
+                        className={`truncate text-[12px] tabular-nums ${diff > 0 ? "text-muted" : "text-accent-light"}`}
                         title={diff > 0 ? undefined : "Больше, чем ожидалось — возможно, не внесена поставка"}
                       >
                         {diff > 0 ? `ушло ${fmtQty(diff)}` : `+${fmtQty(-diff)}`} {p.unit}
@@ -132,10 +133,10 @@ export function CountForm({
                     ) : null}
                   </div>
                 </div>
-                <span className="w-[72px] text-right text-[14px] text-muted tabular-nums">
+                <span className="w-[60px] text-right text-[14px] text-muted tabular-nums sm:w-[72px]">
                   {fmtQty(p.stock)} <span className="text-[12px] text-faint">{p.unit}</span>
                 </span>
-                <div className="relative w-[104px]">
+                <div className="relative w-[96px] sm:w-[104px]">
                   <input
                     name={`qty_${p.id}`}
                     value={v}
@@ -143,7 +144,7 @@ export function CountForm({
                     inputMode="decimal"
                     placeholder="—"
                     aria-label={`Факт: ${p.name}`}
-                    className={`h-10 w-full rounded-xl border bg-panel-2 pr-9 pl-3 text-right text-[16px] font-medium tabular-nums outline-none focus:border-accent focus:ring-2 focus:ring-accent/25 ${
+                    className={`h-10 w-full rounded-[10px] border bg-field pr-9 pl-3 text-right text-[16px] font-bold tabular-nums outline-none focus:border-accent-light/70 focus:ring-2 focus:ring-accent/20 ${
                       v.trim() ? "border-accent/50" : "border-line"
                     }`}
                   />

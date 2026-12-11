@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ScanLine, TrendingDown } from "lucide-react";
+import { Icon } from "@/components/icons";
 import { requireUser } from "@/lib/auth";
 import { getConsumptionDays, getProductsEx, getSuppliers, todayIso } from "@/lib/queries";
 import { LOW_DAYS } from "@/lib/format";
@@ -65,17 +65,18 @@ export default async function ConsumptionPage({
   return (
     <div>
       <PageHeader
+        eyebrow="Обзор"
         title="Расход"
         subtitle="Сколько ушло на кухню. Считается по пересчётам: прошлый остаток + поставки − новый остаток."
         actions={
-          <div className="flex rounded-xl border border-line bg-panel-2 p-1">
+          <div className="flex rounded-[12px] border border-line bg-field p-1">
             {PERIODS.map((p) => (
               <Link
                 key={p}
                 href={`/consumption?days=${p}`}
                 scroll={false}
-                className={`flex h-9 items-center rounded-lg px-3 text-[13px] font-medium ${
-                  p === period ? "bg-panel-3 text-ink" : "text-muted hover:text-ink"
+                className={`flex h-9 items-center rounded-[9px] px-3 text-[13px] font-bold ${
+                  p === period ? "bg-accent-soft text-accent-light ring-1 ring-accent-line" : "text-muted hover:text-ink"
                 }`}
               >
                 {p} дней
@@ -98,12 +99,12 @@ export default async function ConsumptionPage({
 
       {withData === 0 ? (
         <EmptyState
-          icon={<TrendingDown size={20} />}
+          art="analytics"
           title="Расход пока не посчитан"
           text="Нужно минимум два пересчёта. Первый задаёт точку отсчёта, со второго приложение начнёт считать, сколько ушло. Удобнее всего пересчитывать раз в день, например в конце смены."
           action={
             <Link href="/count" className="btn-primary">
-              <ScanLine size={16} /> Сделать пересчёт
+              <Icon name="scan" size={16} /> Сделать пересчёт
             </Link>
           }
         />
@@ -131,7 +132,7 @@ function Stat({
     <div className="card p-3.5 md:p-5">
       <p className="text-[12px] text-muted md:text-[13px]">{label}</p>
       <p
-        className={`mt-1.5 text-[24px] leading-none font-semibold tracking-tight tabular-nums md:text-[30px] ${
+        className={`mt-1.5 text-[26px] leading-none font-extrabold tracking-[-0.04em] tabular-nums md:text-[32px] ${
           tone === "warn" ? "text-warn" : ""
         }`}
       >

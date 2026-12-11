@@ -2,7 +2,7 @@
 
 import { useActionState, useMemo, useState } from "react";
 import Link from "next/link";
-import { Minus, Plus } from "lucide-react";
+import { Icon } from "@/components/icons";
 import type { Product, Supplier } from "@/lib/queries";
 import { fmtQty, plural } from "@/lib/format";
 import { saveDelivery } from "@/app/actions/deliveries";
@@ -69,7 +69,7 @@ export function DeliveryForm({
         <div>
           <p className="label">Поставщик</p>
           {initial ? (
-            <p className="text-[16px] font-medium">{suppliers.find((s) => s.id === supplier)?.name}</p>
+            <p className="text-[16px] font-bold">{suppliers.find((s) => s.id === supplier)?.name}</p>
           ) : (
             <SupplierChips suppliers={suppliers} value={supplier} onChange={setSupplier} allowAll={false} />
           )}
@@ -107,7 +107,7 @@ export function DeliveryForm({
 
       <div className="card overflow-hidden">
         <div className="flex items-center justify-between border-b border-line px-4 py-3 md:px-5">
-          <p className="text-[14px] font-medium">Что привезли</p>
+          <p className="text-[14px] font-bold">Что привезли</p>
           <p className="text-[13px] text-muted">Пустые строки не сохраняются</p>
         </div>
         <ul className="divide-y divide-line">
@@ -130,7 +130,7 @@ export function DeliveryForm({
                     className="hidden h-10 w-10 items-center justify-center rounded-xl border border-line bg-panel-2 text-muted hover:text-ink sm:flex"
                     aria-label={`Уменьшить: ${p.name}`}
                   >
-                    <Minus size={16} />
+                    <Icon name="minus" size={16} />
                   </button>
                   <div className="relative">
                     <input
@@ -140,7 +140,7 @@ export function DeliveryForm({
                       inputMode="decimal"
                       placeholder="0"
                       aria-label={`Количество: ${p.name}`}
-                      className={`h-10 w-[92px] rounded-xl border bg-panel-2 pr-9 pl-3 text-right text-[16px] font-medium tabular-nums outline-none focus:border-accent focus:ring-2 focus:ring-accent/25 ${
+                      className={`h-10 w-[92px] rounded-[10px] border bg-field pr-9 pl-3 text-right text-[16px] font-bold tabular-nums outline-none focus:border-accent-light/70 focus:ring-2 focus:ring-accent/20 ${
                         active ? "border-accent/50" : "border-line"
                       }`}
                     />
@@ -154,7 +154,7 @@ export function DeliveryForm({
                     className="flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-panel-2 text-muted hover:text-ink"
                     aria-label={`Добавить: ${p.name}`}
                   >
-                    <Plus size={16} />
+                    <Icon name="plus" size={16} />
                   </button>
                 </div>
               </li>

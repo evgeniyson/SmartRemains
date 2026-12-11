@@ -1,7 +1,8 @@
 "use client";
 
 import { useActionState, useEffect, useState } from "react";
-import { Pencil, ShieldCheck, UserPlus } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
+import { Icon } from "@/components/icons";
 import type { UserRow } from "@/lib/queries";
 import { createUser, updateUser } from "@/app/actions/admin";
 import { Modal } from "@/components/modal";
@@ -15,11 +16,12 @@ export function UsersAdmin({ users, meId }: { users: UserRow[]; meId: number }) 
   return (
     <div className="max-w-3xl">
       <PageHeader
+        eyebrow="Управление"
         title="Сотрудники"
         subtitle="У каждого свой логин: в поставках и журнале видно, кто что внёс"
         actions={
           <button className="btn-primary" onClick={() => setEditing("new")}>
-            <UserPlus size={16} /> Добавить
+            <Icon name="plus" size={16} /> Добавить
           </button>
         }
       />
@@ -34,7 +36,7 @@ export function UsersAdmin({ users, meId }: { users: UserRow[]; meId: number }) 
         <ul className="divide-y divide-line">
           {users.map((u) => (
             <li key={u.id} className={`flex items-center gap-3 px-4 py-3 md:px-5 ${u.active ? "" : "opacity-50"}`}>
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-[13px] font-semibold text-[#93b8ff]">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-accent-line bg-accent-soft text-[13px] font-extrabold text-accent-light">
                 {u.name
                   .split(/\s+/)
                   .map((p) => p[0])
@@ -53,7 +55,7 @@ export function UsersAdmin({ users, meId }: { users: UserRow[]; meId: number }) 
                 </p>
               </div>
               {u.role === "admin" ? (
-                <span className="inline-flex items-center gap-1 rounded-md bg-accent/12 px-2 py-1 text-[12px] font-medium text-[#8cb4ff]">
+                <span className="inline-flex items-center gap-1 rounded-md bg-accent/12 px-2 py-1 text-[12px] font-medium text-accent-light">
                   <ShieldCheck size={13} /> Админ
                 </span>
               ) : (
@@ -64,7 +66,7 @@ export function UsersAdmin({ users, meId }: { users: UserRow[]; meId: number }) 
                 onClick={() => setEditing(u)}
                 aria-label={`Изменить: ${u.name}`}
               >
-                <Pencil size={15} />
+                <Icon name="edit" size={15} />
               </button>
             </li>
           ))}

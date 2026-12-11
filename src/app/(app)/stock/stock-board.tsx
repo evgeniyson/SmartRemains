@@ -2,14 +2,15 @@
 
 import { useActionState, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Hourglass, Search, SlidersHorizontal, Send } from "lucide-react";
+import { Hourglass } from "lucide-react";
+import { Icon } from "@/components/icons";
 import type { ProductEx, Supplier } from "@/lib/queries";
 import { fmtDaysLeft, fmtQty, fmtRate, LOW_DAYS, plural, stockStatus } from "@/lib/format";
 import { quickUpdate } from "@/app/actions/stock";
 import { SupplierChips } from "@/components/supplier-chips";
 import { Modal } from "@/components/modal";
 import { SubmitButton } from "@/components/client";
-import { EmptyState, Notice, ProductThumb, StatusBadge } from "@/components/ui";
+import { EmptyState, Notice, PageHeader, ProductThumb, StatusBadge } from "@/components/ui";
 
 export function StockBoard({
   products,
@@ -44,23 +45,26 @@ export function StockBoard({
 
   return (
     <div>
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-3 md:mb-6">
-        <div>
-          <h1 className="text-[26px] font-semibold tracking-tight md:text-[30px]">Остатки</h1>
-          <p className="mt-1 text-[14px] text-muted">
+      <PageHeader
+        eyebrow="Обзор"
+        title="Остатки"
+        subtitle={
+          <>
             {products.length} {plural(products.length, "позиция", "позиции", "позиций")} · нажмите на карточку,
             чтобы поправить остаток или минимум
-          </p>
-        </div>
-        <Link href="/order" className="btn-ghost">
-          <Send size={16} /> Составить заявку
-        </Link>
-      </div>
+          </>
+        }
+        actions={
+          <Link href="/order" className="btn-ghost">
+            <Icon name="list" size={16} /> Составить заявку
+          </Link>
+        }
+      />
 
       <div className="mb-4 flex flex-col gap-3">
         <div className="flex flex-wrap gap-2">
           <div className="relative min-w-[200px] flex-1 sm:max-w-sm">
-            <Search size={16} className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-faint" />
+            <Icon name="search" size={16} className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-faint" />
             <input
               value={q}
               onChange={(e) => setQ(e.target.value)}
@@ -69,23 +73,23 @@ export function StockBoard({
               type="search"
             />
           </div>
-          <div className="flex rounded-xl border border-line bg-panel-2 p-1">
+          <div className="flex rounded-[12px] border border-line bg-field p-1">
             <button
               type="button"
               onClick={() => setFilter("all")}
-              className={`h-9 rounded-lg px-3 text-[13px] font-medium ${filter === "all" ? "bg-panel-3 text-ink" : "text-muted"}`}
+              className={`h-9 rounded-[9px] px-3 text-[13px] font-bold ${filter === "all" ? "bg-accent-soft text-accent-light ring-1 ring-accent-line" : "text-muted"}`}
             >
               Все
             </button>
             <button
               type="button"
               onClick={() => setFilter("attention")}
-              className={`flex h-9 items-center gap-1.5 rounded-lg px-3 text-[13px] font-medium ${
-                filter === "attention" ? "bg-panel-3 text-ink" : "text-muted"
+              className={`flex h-9 items-center gap-1.5 rounded-[9px] px-3 text-[13px] font-bold ${
+                filter === "attention" ? "bg-accent-soft text-accent-light ring-1 ring-accent-line" : "text-muted"
               }`}
             >
-              <SlidersHorizontal size={14} /> Требует внимания
-              <span className="rounded-md bg-bad/20 px-1.5 text-[11px] text-[#ff9a9a] tabular-nums">
+              <Icon name="filter" size={14} /> Требует внимания
+              <span className="rounded-full bg-bad-soft px-1.5 text-[11px] font-extrabold text-bad tabular-nums">
                 {attentionCount}
               </span>
             </button>
@@ -95,12 +99,12 @@ export function StockBoard({
       </div>
 
       {groups.length === 0 ? (
-        <EmptyState icon={<Search size={20} />} title="Ничего не найдено" text="Попробуйте изменить фильтры." />
+        <EmptyState title="Ничего не нашли" text="Попробуйте другой запрос или сбросьте фильтры." action={<button type="button" className="btn-ghost" onClick={() => { setQ(""); setSupplier(null); setFilter("all"); }}>Сбросить фильтры</button>} />
       ) : (
         <div className="flex flex-col gap-7">
           {groups.map((g) => (
             <section key={g.id}>
-              <h2 className="mb-3 flex items-baseline gap-2 text-[15px] font-medium">
+              <h2 className="mb-3 flex items-baseline gap-2 text-[16px] font-bold tracking-[-0.02em]">
                 {g.name}
                 <span className="text-[13px] font-normal text-faint">{g.items.length}</span>
               </h2>
@@ -118,7 +122,7 @@ export function StockBoard({
                       </div>
                       <p className="mt-2 line-clamp-2 min-h-[2.5em] text-[14px] leading-tight">{p.name}</p>
                       <div className="mt-2 flex items-end justify-between gap-2">
-                        <p className="text-[22px] leading-none font-semibold tracking-tight tabular-nums">
+                        <p className="text-[22px] leading-none font-extrabold tracking-[-0.035em] tabular-nums">
                           {fmtQty(p.stock)}
                           <span className="ml-1 text-[13px] font-normal text-muted">{p.unit}</span>
                         </p>
@@ -181,7 +185,7 @@ function QuickEdit({
       <div className="flex items-center gap-3">
         <ProductThumb src={product.image} alt={product.name} size={64} />
         <div>
-          <p className="font-medium">{product.name}</p>
+          <p className="font-bold">{product.name}</p>
           <p className="text-[13px] text-muted">{supplierName}</p>
         </div>
       </div>
@@ -193,7 +197,7 @@ function QuickEdit({
           <input
             id="qe-stock"
             name="stock"
-            className="field text-[18px] font-semibold tabular-nums"
+            className="field text-[18px] font-bold tabular-nums"
             inputMode="decimal"
             defaultValue={fmtQty(product.stock).replace(/\s/g, "")}
             autoFocus

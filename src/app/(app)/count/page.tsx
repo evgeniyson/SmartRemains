@@ -24,6 +24,7 @@ export default async function CountPage({
   return (
     <div className="max-w-3xl">
       <PageHeader
+        eyebrow="Операции"
         title="Пересчёт"
         subtitle="Раз в день внесите, сколько осталось на складе. Разница с прошлым пересчётом — это расход на кухню. Пустые поля не меняются."
       />

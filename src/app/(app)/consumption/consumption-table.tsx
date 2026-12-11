@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Search } from "lucide-react";
+import { Icon } from "@/components/icons";
 import type { Supplier } from "@/lib/queries";
 import { fmtDay, fmtDaysLeft, fmtQty, fmtRate, LOW_DAYS } from "@/lib/format";
 import { SupplierChips } from "@/components/supplier-chips";
@@ -61,7 +61,7 @@ export function ConsumptionTable({
       <div className="mb-3 flex flex-col gap-3">
         <div className="flex flex-wrap gap-2">
           <div className="relative min-w-[200px] flex-1 sm:max-w-sm">
-            <Search size={16} className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-faint" />
+            <Icon name="search" size={16} className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-faint" />
             <input
               value={q}
               onChange={(e) => setQ(e.target.value)}
@@ -70,14 +70,14 @@ export function ConsumptionTable({
               type="search"
             />
           </div>
-          <div className="scrollbar-none flex max-w-full overflow-x-auto rounded-xl border border-line bg-panel-2 p-1">
+          <div className="scrollbar-none flex max-w-full overflow-x-auto rounded-[12px] border border-line bg-field p-1">
             {SORTS.map((s) => (
               <button
                 key={s.id}
                 type="button"
                 onClick={() => setSort(s.id)}
-                className={`h-9 shrink-0 rounded-lg px-3 text-[13px] font-medium whitespace-nowrap ${
-                  sort === s.id ? "bg-panel-3 text-ink" : "text-muted"
+                className={`h-9 shrink-0 rounded-[9px] px-3 text-[13px] font-bold whitespace-nowrap ${
+                  sort === s.id ? "bg-accent-soft text-accent-light ring-1 ring-accent-line" : "text-muted"
                 }`}
               >
                 {s.label}
@@ -89,7 +89,7 @@ export function ConsumptionTable({
       </div>
 
       {list.length === 0 ? (
-        <EmptyState icon={<Search size={20} />} title="Ничего не найдено" text="Попробуйте изменить фильтры." />
+        <EmptyState title="Ничего не нашли" text="Попробуйте другой запрос или сбросьте фильтры." action={<button type="button" className="btn-ghost" onClick={() => { setQ(""); setSupplier(null); }}>Сбросить фильтры</button>} />
       ) : (
         <div className="card overflow-hidden">
           <div className="hidden grid-cols-[minmax(0,1fr)_200px_110px_100px_96px] items-center gap-4 border-b border-line px-5 py-2.5 text-[12px] text-faint md:grid">
@@ -138,7 +138,7 @@ export function ConsumptionTable({
                   <p
                     className={`tabular-nums md:order-5 md:text-right ${
                       r.stock <= 0
-                        ? "text-[#ff7b7b]"
+                        ? "text-bad"
                         : r.days_left !== null && r.days_left < LOW_DAYS
                           ? "text-warn"
                           : "text-muted md:text-ink"
@@ -170,13 +170,13 @@ function Total({ row: r }: { row: ConsumptionRow }) {
   if (r.total === null) return <p className="text-[14px] text-faint">—</p>;
   if (r.total < 0) {
     return (
-      <p className="text-[14px] font-medium text-[#8cb4ff] tabular-nums" title="Больше, чем ожидалось">
+      <p className="text-[14px] font-medium text-accent-light tabular-nums" title="Больше, чем ожидалось">
         +{fmtQty(-r.total)} <span className="text-[12px] font-normal">{r.unit}</span>
       </p>
     );
   }
   return (
-    <p className="text-[15px] font-semibold tabular-nums">
+    <p className="text-[15px] font-bold tabular-nums">
       {fmtQty(Math.round(r.total * 10) / 10)} <span className="text-[12px] font-normal text-muted">{r.unit}</span>
     </p>
   );
@@ -196,7 +196,7 @@ function Spark({ series, days, today, unit }: { series: number[]; days: string[]
           >
             {h ? (
               <div
-                className={`w-full rounded-[3px] ${v < 0 ? "bg-[#8cb4ff]/60" : days[i] === today ? "bg-accent" : "bg-accent/70"}`}
+                className={`w-full rounded-[3px] ${v < 0 ? "bg-accent-light/60" : days[i] === today ? "bg-accent" : "bg-accent/70"}`}
                 style={{ height: `${h}%` }}
               />
             ) : null}

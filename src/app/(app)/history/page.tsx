@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, History } from "lucide-react";
+import { Icon } from "@/components/icons";
 import { requireUser } from "@/lib/auth";
 import { getMovements, getSuppliers, getUsers, type MovementRow } from "@/lib/queries";
 import { fmtQty } from "@/lib/format";
@@ -12,9 +12,9 @@ export const metadata: Metadata = { title: "Журнал" };
 const PAGE = 50;
 
 const KIND: Record<MovementRow["kind"], { label: string; cls: string }> = {
-  delivery: { label: "Поставка", cls: "text-[#8cb4ff] bg-accent/12" },
-  delivery_edit: { label: "Правка поставки", cls: "text-[#8cb4ff] bg-accent/12" },
-  delivery_delete: { label: "Удаление поставки", cls: "text-[#ff9a9a] bg-bad/12" },
+  delivery: { label: "Поставка", cls: "text-accent-light bg-accent/12" },
+  delivery_edit: { label: "Правка поставки", cls: "text-accent-light bg-accent/12" },
+  delivery_delete: { label: "Удаление поставки", cls: "text-bad bg-bad/12" },
   count: { label: "Пересчёт", cls: "text-muted bg-panel-3" },
   adjust: { label: "Правка остатка", cls: "text-muted bg-panel-3" },
 };
@@ -55,7 +55,7 @@ export default async function HistoryPage({
 
   return (
     <div>
-      <PageHeader title="Журнал" subtitle="Каждое изменение остатков: кто, когда и на сколько" />
+      <PageHeader eyebrow="Управление" title="Журнал" subtitle="Каждое изменение остатков: кто, когда и на сколько" />
 
       <div className="mb-5 flex flex-col gap-2.5">
         <div className="scrollbar-none -mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0">
@@ -95,7 +95,7 @@ export default async function HistoryPage({
       </div>
 
       {rows.length === 0 ? (
-        <EmptyState icon={<History size={20} />} title="Записей пока нет" text="Здесь появятся поставки и пересчёты." />
+        <EmptyState art="analytics" title="Записей пока нет" text="Здесь появятся поставки и пересчёты." />
       ) : (
         <div className="card overflow-hidden">
           <ul className="divide-y divide-line">
@@ -116,7 +116,7 @@ export default async function HistoryPage({
                 <div className="text-right">
                   <p
                     className={`text-[14px] font-medium tabular-nums ${
-                      m.delta > 0 ? "text-[#4ade80]" : m.delta < 0 ? "text-[#ff8a8a]" : "text-muted"
+                      m.delta > 0 ? "text-good" : m.delta < 0 ? "text-bad" : "text-muted"
                     }`}
                   >
                     {m.delta > 0 ? "+" : m.delta < 0 ? "−" : "±"}
@@ -136,7 +136,7 @@ export default async function HistoryPage({
         <div className="mt-6 flex items-center justify-center gap-2">
           {page > 1 ? (
             <Link href={href({ page: page - 1 })} className="btn-ghost h-10">
-              <ChevronLeft size={16} /> Назад
+              <Icon name="chevron-right" size={16} className="rotate-180" /> Назад
             </Link>
           ) : null}
           <span className="px-2 text-[13px] text-muted tabular-nums">
@@ -144,7 +144,7 @@ export default async function HistoryPage({
           </span>
           {page < pages ? (
             <Link href={href({ page: page + 1 })} className="btn-ghost h-10">
-              Дальше <ChevronRight size={16} />
+              Дальше <Icon name="chevron-right" size={16} />
             </Link>
           ) : null}
         </div>

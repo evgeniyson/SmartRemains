@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, PackagePlus, Pencil } from "lucide-react";
+import { Icon } from "@/components/icons";
 import { requireUser } from "@/lib/auth";
 import { getDeliveries, getSuppliers } from "@/lib/queries";
 import { fmtDayLong, fmtQty, plural } from "@/lib/format";
@@ -46,11 +46,12 @@ export default async function DeliveriesPage({
   return (
     <div>
       <PageHeader
+        eyebrow="Операции"
         title="Поставки"
         subtitle={`${total} ${plural(total, "поставка", "поставки", "поставок")}${supplier ? ` · ${supplier.name}` : ""}`}
         actions={
           <Link href={supplier ? `/deliveries/new?supplier=${supplier.slug}` : "/deliveries/new"} className="btn-primary">
-            <PackagePlus size={16} /> Новая поставка
+            <Icon name="plus" size={16} /> Новая поставка
           </Link>
         }
       />
@@ -83,7 +84,7 @@ export default async function DeliveriesPage({
 
       {rows.length === 0 ? (
         <EmptyState
-          icon={<PackagePlus size={20} />}
+          art="delivery"
           title="Поставок пока нет"
           text="Когда приедет товар, внесите поставку: остатки увеличатся автоматически."
           action={
@@ -96,14 +97,14 @@ export default async function DeliveriesPage({
         <div className="flex flex-col gap-6">
           {[...byDay.entries()].map(([day, list]) => (
             <section key={day}>
-              <h2 className="mb-2.5 text-[13px] font-medium text-muted">{fmtDayLong(day)}</h2>
+              <h2 className="eyebrow mb-2.5 !text-muted">{fmtDayLong(day)}</h2>
               <ul className="flex flex-col gap-2.5">
                 {list.map((d) => (
                   <li key={d.id} className="card p-4">
                     <div className="flex items-start gap-3">
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                          <p className="text-[15px] font-medium">{d.supplier_name}</p>
+                          <p className="text-[15px] font-bold">{d.supplier_name}</p>
                           <span className="rounded-md bg-panel-3 px-1.5 py-0.5 text-[12px] text-muted tabular-nums">
                             {d.items_count} {plural(d.items_count, "позиция", "позиции", "позиций")}
                           </span>
@@ -123,7 +124,7 @@ export default async function DeliveriesPage({
                           className="btn h-9 px-3 text-muted hover:bg-panel-2 hover:text-ink"
                           title="Изменить"
                         >
-                          <Pencil size={15} /> <span className="max-sm:hidden">Изменить</span>
+                          <Icon name="edit" size={15} /> <span className="max-sm:hidden">Изменить</span>
                         </Link>
                         <DeleteDeliveryButton id={d.id} label={`${d.supplier_name}, ${fmtDayLong(d.delivered_on)}`} compact />
                       </div>
@@ -155,7 +156,7 @@ export default async function DeliveriesPage({
         <div className="mt-6 flex items-center justify-center gap-2">
           {page > 1 ? (
             <Link href={href({ page: page - 1 })} className="btn-ghost h-10">
-              <ChevronLeft size={16} /> Назад
+              <Icon name="chevron-right" size={16} className="rotate-180" /> Назад
             </Link>
           ) : null}
           <span className="px-2 text-[13px] text-muted tabular-nums">
@@ -163,7 +164,7 @@ export default async function DeliveriesPage({
           </span>
           {page < pages ? (
             <Link href={href({ page: page + 1 })} className="btn-ghost h-10">
-              Дальше <ChevronRight size={16} />
+              Дальше <Icon name="chevron-right" size={16} />
             </Link>
           ) : null}
         </div>

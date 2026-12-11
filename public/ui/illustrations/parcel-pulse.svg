@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">Parcel Pulse</title>
+  <desc id="desc">Глянцевая бирюзовая иконка с объёмной коробкой-маскотом.</desc>
+  <defs>
+    <linearGradient id="frame" x1="52" y1="31" x2="397" y2="481" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#d5faff"/><stop offset=".37" stop-color="#30dcff"/><stop offset="1" stop-color="#076b9d"/>
+    </linearGradient>
+    <linearGradient id="tile" x1="68" y1="48" x2="426" y2="459" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#a1f2ff"/><stop offset=".34" stop-color="#36ccef"/><stop offset=".71" stop-color="#00b4f0"/><stop offset="1" stop-color="#007fae"/>
+    </linearGradient>
+    <radialGradient id="studio" cx="156" cy="111" r="345" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#f8ffff" stop-opacity=".46"/><stop offset="1" stop-color="#d3fbff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ring" x1="80" y1="35" x2="420" y2="478" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fff" stop-opacity=".77"/><stop offset=".40" stop-color="#d1fbff" stop-opacity=".26"/><stop offset="1" stop-color="#004e7e" stop-opacity=".45"/>
+    </linearGradient>
+    <linearGradient id="shadow" x1="0" x2="0" y1="0" y2="1">
+      <stop stop-color="#143d56" stop-opacity=".36"/><stop offset="1" stop-color="#112f42" stop-opacity=".08"/>
+    </linearGradient>
+    <linearGradient id="top" x1="175" y1="128" x2="320" y2="235" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ffe8be"/><stop offset=".52" stop-color="#f3c88a"/><stop offset="1" stop-color="#d89654"/>
+    </linearGradient>
+    <linearGradient id="front" x1="146" y1="198" x2="256" y2="386" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ffd79b"/><stop offset=".55" stop-color="#edb771"/><stop offset="1" stop-color="#cd8e4f"/>
+    </linearGradient>
+    <linearGradient id="side" x1="267" y1="236" x2="374" y2="365" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#d89655"/><stop offset=".69" stop-color="#b9753c"/><stop offset="1" stop-color="#9d5a31"/>
+    </linearGradient>
+    <linearGradient id="tape" x1="263" y1="137" x2="346" y2="248" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fff6da"/><stop offset="1" stop-color="#e6c18a"/>
+    </linearGradient>
+    <linearGradient id="eye" x1="158" y1="250" x2="186" y2="316" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0e1a24"/><stop offset="1" stop-color="#05080b"/>
+    </linearGradient>
+    <linearGradient id="spark" x1="399" y1="120" x2="428" y2="173" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fff"/><stop offset="1" stop-color="#cdf8ff"/>
+    </linearGradient>
+  </defs>
+  <style>
+    @media (prefers-reduced-motion: no-preference) {
+      .parcel { animation: parcel-float 4s ease-in-out infinite; }
+      .twinkle { animation: parcel-twinkle 4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+    }
+    @keyframes parcel-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+    @keyframes parcel-twinkle { 0%, 100% { opacity: .8; transform: scale(.90); } 50% { opacity: 1; transform: scale(1.09); } }
+  </style>
+  <rect id="rim" x="30" y="34" width="452" height="452" rx="114" fill="url(#frame)"/>
+  <rect id="glass" x="34" y="36" width="444" height="440" rx="110" fill="url(#tile)"/>
+  <rect x="34" y="36" width="444" height="440" rx="110" fill="url(#studio)"/>
+  <rect x="39" y="41" width="434" height="430" rx="105" fill="none" stroke="url(#ring)" stroke-width="2"/>
+  <path d="M75 132c10-38 44-65 82-66h59" fill="none" stroke="#fff" stroke-opacity=".33" stroke-width="3" stroke-linecap="round"/>
+  <path d="M292 448h66c37 0 68-22 81-54" fill="none" stroke="#03567f" stroke-opacity=".32" stroke-width="3" stroke-linecap="round"/>
+  <g id="contact-shadow">
+    <ellipse cx="252" cy="385" rx="137" ry="38" fill="url(#shadow)" opacity=".37"/>
+    <ellipse cx="254" cy="384" rx="112" ry="27" fill="#103b51" opacity=".14"/>
+    <ellipse cx="254" cy="386" rx="87" ry="16" fill="#11354a" opacity=".13"/>
+  </g>
+  <g id="parcel" class="parcel">
+    <path d="M130 198 238 145q13-7 27 0l100 47q17 8 17 26v102q0 17-16 25l-101 52q-13 7-26 1l-107-44q-16-7-16-24V222q0-16 14-24Z" fill="#363647" opacity=".22" transform="translate(0 7)"/>
+    <path d="M116 214q1-10 14-16l109-56q12-6 25 0l106 51q9 5 11 15l-125 61Z" fill="url(#top)"/>
+    <path d="M116 214q2-6 12 0l126 50 9-4v133q-10 5-23 0l-107-44q-17-7-17-24Z" fill="url(#front)"/>
+    <path d="M254 264 376 203q6-3 6 9v107q0 16-15 24l-105 50q-7 3-8-4Z" fill="url(#side)"/>
+    <path d="m131 214 110 46q12 5 23 0l103-52" fill="none" stroke="#ffe0a6" stroke-opacity=".48" stroke-width="2.7" stroke-linecap="round"/>
+    <path d="m133 199 105-53q13-7 25 0l100 47" fill="none" stroke="#fff4d8" stroke-opacity=".65" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="m218 153 26-13q5-2 10 0l73 37-30 15Z" fill="#fff0cb" opacity=".88"/>
+    <path d="m218 153 79 39 30-15 29 14q4 2 0 4l-16 8v44l-9-3-7 9-8-3-8 9v-42l-86-44q-4-2-4-6Z" fill="url(#tape)"/>
+    <path d="m226 156 87 45 34-17" fill="none" stroke="#fffbec" stroke-opacity=".55" stroke-width="2" stroke-linecap="round"/>
+    <path d="m305 219 35-17v42l-9-3-7 9-8-3-8 8Z" fill="#7c4a31" opacity=".10"/>
+    <path d="m266 379 93-44" fill="none" stroke="#f4b77a" stroke-opacity=".25" stroke-width="2" stroke-linecap="round"/>
+    <path d="M154 268c-9-4-14 3-14 15 0 13 5 24 13 28 9 4 15-3 15-16 0-12-5-23-14-27Z" fill="url(#eye)"/>
+    <path d="M218 292c-9-4-15 3-15 15 0 13 6 24 14 28 9 4 15-3 15-16 0-12-5-23-14-27Z" fill="url(#eye)"/>
+    <path d="M150 275c-3-1-5 1-5 5 0 3 2 6 4 7 3 1 5-1 5-5 0-3-1-6-4-7Zm64 25c-3-1-5 1-5 5 0 3 2 6 4 7 3 1 5-1 5-5 0-3-1-6-4-7Z" fill="#fff" opacity=".92"/>
+    <path d="M172 322q10 16 22 9" fill="none" stroke="#2f211e" stroke-width="5.5" stroke-linecap="round"/>
+    <path d="m273 343 16-8m-16 17 15-8m-15 18 10-5" fill="none" stroke="#724024" stroke-opacity=".43" stroke-width="2.5" stroke-linecap="round"/>
+  </g>
+  <g id="sparkle" class="twinkle" fill="url(#spark)">
+    <path d="M405 109c1-3 5-3 6 0l6 17 17 6c3 1 3 5 0 6l-17 6-6 17c-1 3-5 3-6 0l-6-17-17-6c-3-1-3-5 0-6l17-6Z"/>
+    <circle cx="438" cy="164" r="4" opacity=".72"/>
+    <circle cx="379" cy="112" r="3" opacity=".53"/>
+  </g>
+</svg>

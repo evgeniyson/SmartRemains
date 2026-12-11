@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Check, Copy, Eraser, Minus, Plus, Wand2, Warehouse } from "lucide-react";
+import { Eraser, Wand2, Warehouse } from "lucide-react";
+import { Icon } from "@/components/icons";
 import type { ProductEx, Supplier } from "@/lib/queries";
 import { fmtDaysLeft, fmtQty, fmtRate, plural, stockStatus } from "@/lib/format";
 import { SupplierChips } from "@/components/supplier-chips";
@@ -115,7 +116,7 @@ export function OrderBuilder({
                   onClick={() => setDays((d) => Math.max(1, d - 1))}
                   className="flex h-9 w-9 items-center justify-center text-muted hover:text-ink"
                 >
-                  <Minus size={15} />
+                  <Icon name="minus" size={15} />
                 </button>
                 <span className="min-w-[64px] text-center text-[14px] font-medium tabular-nums">
                   {days} {plural(days, "день", "дня", "дней")}
@@ -126,7 +127,7 @@ export function OrderBuilder({
                   onClick={() => setDays((d) => Math.min(30, d + 1))}
                   className="flex h-9 w-9 items-center justify-center text-muted hover:text-ink"
                 >
-                  <Plus size={15} />
+                  <Icon name="plus" size={15} />
                 </button>
               </div>
             </div>
@@ -189,7 +190,7 @@ export function OrderBuilder({
                       placeholder={sug > 0 ? toInput(sug) : "0"}
                       title={sug > 0 ? `Предлагаем ${toInput(sug)} ${p.unit}` : undefined}
                       aria-label={`Заказать: ${p.name}`}
-                      className={`h-10 w-full rounded-xl border bg-panel-2 pr-9 pl-3 text-right text-[16px] font-medium tabular-nums outline-none focus:border-accent focus:ring-2 focus:ring-accent/25 ${
+                      className={`h-10 w-full rounded-[10px] border bg-field pr-9 pl-3 text-right text-[16px] font-bold tabular-nums outline-none focus:border-accent-light/70 focus:ring-2 focus:ring-accent/20 ${
                         toNum(v) > 0 ? "border-accent/50" : "border-line"
                       }`}
                     />
@@ -209,7 +210,7 @@ export function OrderBuilder({
           В заявке: <span className="text-ink tabular-nums">{filled}</span>
         </p>
         <button type="button" onClick={copy} className="btn-primary h-10" disabled={!filled && !withEmpty}>
-          {copied ? <Check size={16} /> : <Copy size={16} />}
+          {copied ? <Icon name="check" size={16} /> : <Icon name="copy" size={16} />}
           {copied ? "Скопировано" : "Копировать"}
         </button>
       </div>
@@ -217,7 +218,7 @@ export function OrderBuilder({
       <aside className="min-w-0 pb-24 xl:sticky xl:top-7 xl:self-start xl:pb-0">
         <div className="card p-4 md:p-5">
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-[16px] font-medium">Текст заявки</h2>
+            <h2 className="text-[18px] font-bold tracking-[-0.025em]">Текст заявки</h2>
             <span className="text-[12px] text-faint tabular-nums">{filled} поз.</span>
           </div>
           <pre className="max-h-[50vh] min-h-[120px] overflow-auto rounded-xl border border-line bg-bg p-3.5 font-sans text-[14px] leading-relaxed whitespace-pre-wrap text-ink">
@@ -228,12 +229,12 @@ export function OrderBuilder({
               type="checkbox"
               checked={withEmpty}
               onChange={(e) => setWithEmpty(e.target.checked)}
-              className="h-4 w-4 accent-[#3b82f6]"
+              className="h-4 w-4 accent-accent"
             />
             Показывать пустые позиции (весь список, как раньше)
           </label>
           <button type="button" onClick={copy} className="btn-primary mt-4 w-full" disabled={!filled && !withEmpty}>
-            {copied ? <Check size={16} /> : <Copy size={16} />}
+            {copied ? <Icon name="check" size={16} /> : <Icon name="copy" size={16} />}
             {copied ? "Скопировано" : "Копировать текст"}
           </button>
         </div>
