@@ -48,10 +48,19 @@ export function DeliveryForm({
     Object.fromEntries((initial?.items ?? []).map((i) => [i.product_id, toInput(i.qty)])),
   );
 
+  // При редактировании в списке остаются все позиции этой поставки — даже удалённые
+  // или перенесённые к другому поставщику, иначе при сохранении они бы тихо выпали.
+  const initialIds = useMemo(() => new Set((initial?.items ?? []).map((i) => i.product_id)), [initial]);
   const list = useMemo(
-    () => products.filter((p) => p.supplier_id === supplier && (!p.archived || qty[p.id])),
-    [products, supplier, qty],
+    () =>
+      products.filter(
+        (p) =>
+          (p.supplier_id === supplier && (!p.archived || qty[p.id])) ||
+          (supplier === initial?.supplier_id && initialIds.has(p.id)),
+      ),
+    [products, supplier, qty, initial, initialIds],
   );
+  const supplierName = new Map(suppliers.map((s) => [s.id, s.name]));
   const filled = list.filter((p) => toNum(qty[p.id]) > 0).length;
 
   const bump = (id: number, d: number) =>
@@ -121,6 +130,8 @@ export function DeliveryForm({
                   <p className="truncate text-[14px]">{p.name}</p>
                   <p className="text-[12px] text-faint tabular-nums">
                     на складе {fmtQty(p.stock)} {p.unit}
+                    {p.archived ? " · удалена из каталога" : ""}
+                    {!p.archived && p.supplier_id !== supplier ? ` · теперь у «${supplierName.get(p.supplier_id)}»` : ""}
                   </p>
                 </div>
                 <div className="flex items-center gap-1">

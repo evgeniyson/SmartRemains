@@ -37,10 +37,12 @@ export async function saveDelivery(_prev: FormState, formData: FormData): Promis
   if (typeof items === "string") return { error: items };
   if (items.size === 0) return { error: "Укажите количество хотя бы для одной позиции" };
 
-  // Все позиции должны принадлежать выбранному поставщику.
+  // Все позиции должны принадлежать выбранному поставщику. Исключение — позиции, которые уже
+  // были в этой поставке, а потом их перенесли к другому поставщику: их можно оставить и поправить.
   const ids = [...items.keys()];
+  const alreadyIn = id ? sql`or id in (select product_id from delivery_items where delivery_id = ${id})` : sql``;
   const valid = await sql<{ id: number }[]>`
-    select id from products where supplier_id = ${supplierId} and id in ${sql(ids)}`;
+    select id from products where id in ${sql(ids)} and (supplier_id = ${supplierId} ${alreadyIn})`;
   if (valid.length !== ids.length) return { error: "Позиции не относятся к выбранному поставщику" };
 
   let deliveryId = id;
