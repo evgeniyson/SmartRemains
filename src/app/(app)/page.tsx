@@ -5,6 +5,7 @@ import { getDashboard, getProductsEx, getSupplierCounts, getSuppliers } from "@/
 import { fmtDay, fmtDayLong, fmtDaysLeft, fmtQty, plural, stockStatus } from "@/lib/format";
 import { DeliveriesChart } from "@/components/deliveries-chart";
 import { LocalTime } from "@/components/client";
+import { Mascot3D } from "@/components/mascot-3d";
 import { Art, PageHeader, ProductThumb, StatusBadge, type ArtName } from "@/components/ui";
 
 export default async function DashboardPage() {
@@ -308,8 +309,16 @@ function Hero({ art, eyebrow, title, text, action, secondary }: HeroProps) {
           ) : null}
         </div>
       </div>
-      <Art name={art} size={144} className="motion-float hidden w-[96px] sm:block md:w-[144px]" />
-      <Art name={art} size={72} className="motion-float self-start sm:hidden" />
+      <div className="relative self-start sm:self-center">
+        <Mascot3D className="h-[84px] w-[84px] sm:h-[136px] sm:w-[136px] md:h-[176px] md:w-[176px]" />
+        {art !== "parcel" ? (
+          <Art
+            name={art}
+            size={44}
+            className="pointer-events-none absolute -bottom-1 -left-1 h-7 w-7 drop-shadow-[0_6px_14px_rgba(0,0,0,0.45)] sm:bottom-1 sm:left-0 sm:h-10 sm:w-10 md:h-11 md:w-11"
+          />
+        ) : null}
+      </div>
     </section>
   );
 }
